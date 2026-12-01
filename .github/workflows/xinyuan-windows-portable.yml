@@ -77,6 +77,21 @@ jobs:
         shell: bash
         run: node scripts/build/electron-runtime.mjs --source .
 
+      # electron-builder's pnpm scan walks the workspace's symlinked store
+      # and explodes (65GB heap, three runs). Deploy the desktop app to a
+      # flat tree and swap it in, so the scan sees real directories.
+      # Deploy without --prod: the builder resolves electron-builder,
+      # app-builder-lib and electron from this tree (pinnedPackageRoot);
+      # the collector still packages production deps only (pnpm list --prod).
+      - name: Deploy flat node_modules for builder
+        shell: bash
+        run: |
+          rm -rf deploy-tmp
+          pnpm --filter hermes deploy ./deploy-tmp
+          rm -rf apps/desktop/node_modules
+          mv deploy-tmp/node_modules apps/desktop/node_modules
+          rm -rf deploy-tmp
+
       - name: Electron builder (dir, no publish)
         shell: bash
         env:
