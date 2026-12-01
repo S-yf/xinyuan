@@ -50,9 +50,16 @@ jobs:
       # Root package.json has no typecheck/build/builder scripts; they live
       # in apps/desktop (package name "hermes"). Run 45881774571 failed with
       # ERR_PNPM_NO_SCRIPT because the root-level commands do not exist.
+      # Typecheck without the e2e project: tsconfig.e2e.json includes
+      # tests-js (Playwright/zod/vitest), which the desktop-only install
+      # does not provide. The e2e harness is not in the portable package
+      # and this workflow runs no e2e tests; upstream CI still checks it.
       - name: Typecheck
         shell: bash
-        run: pnpm --filter ./apps/desktop run typecheck
+        run: |
+          pnpm --filter ./apps/desktop exec tsc -p . --noEmit
+          pnpm --filter ./apps/desktop exec tsc -p tsconfig.electron.json --noEmit
+          pnpm --filter ./apps/desktop exec tsc --ignoreConfig --allowJs --checkJs --noEmit --skipLibCheck --module nodenext --moduleResolution nodenext --target es2022 electron-builder.config.cjs
 
       - name: Verify no-review (61 assertions)
         shell: bash
