@@ -43,14 +43,20 @@ jobs:
       - name: Install JS dependencies
         shell: bash
         # Desktop-only install (repo's install:desktop).
-        # node-linker=hoisted: electron-builder 27 alpha's pnpm collector
-        # OOMs (65GB heap, five runs) scanning the isolated virtual store
-        # (symlink/junction graph) on Windows. A hoisted layout is real
-        # directories, which the collector explicitly supports and bounds
-        # its search on. pnpm deploy did NOT flatten the tree (it
-        # reproduces the same virtual store), so the deploy step is gone.
+        # nodeLinker: hoisted in pnpm-workspace.yaml: electron-builder 27
+        # alpha's pnpm collector OOMs (65GB heap, six runs) scanning the
+        # isolated virtual store (symlink/junction graph) on Windows. A
+        # hoisted layout is real directories, which the collector
+        # explicitly supports and bounds its search on. NOTE: pnpm 11+
+        # ignores non-auth settings in .npmrc -- run 46619280028 appended
+        # node-linker=hoisted to .npmrc and still installed the virtual
+        # store (log: "Virtual store is at: node_modules/.pnpm"), so the
+        # setting must go in pnpm-workspace.yaml (official docs: only
+        # auth/registry are read from .npmrc). pnpm deploy did NOT
+        # flatten the tree (it reproduces the same virtual store), so
+        # the deploy step is gone.
         run: |
-          printf 'node-linker=hoisted\n' >> .npmrc
+          printf 'nodeLinker: hoisted\n' >> pnpm-workspace.yaml
           pnpm install --trust-lockfile --filter hermes...
 
       # Root package.json has no typecheck/build/builder scripts; they live
