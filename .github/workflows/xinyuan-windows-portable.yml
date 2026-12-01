@@ -81,6 +81,19 @@ jobs:
         shell: bash
         run: pnpm --filter ./apps/desktop run build
 
+      # Hoisted install puts electron at the workspace root node_modules,
+      # but electron-runtime.mjs hardcodes apps/desktop/node_modules/electron
+      # (run 46623118664 failed here in <1s). Copy it into place first;
+      # the prepare step then runs install.js there and unpacks dist/.
+      # A symlink is not used: Windows symlink creation needs privileges.
+      - name: Place Electron package for runtime prep
+        shell: bash
+        run: |
+          if [ ! -e apps/desktop/node_modules/electron/package.json ] && [ -e node_modules/electron/package.json ]; then
+            mkdir -p apps/desktop/node_modules
+            cp -r node_modules/electron apps/desktop/node_modules/electron
+          fi
+
       # pnpm-workspace.yaml allowBuilds does NOT include electron, so
       # pnpm install never runs electron's install.js and the binary is
       # absent; prepare-packaging-tools refuses to install it lazily
