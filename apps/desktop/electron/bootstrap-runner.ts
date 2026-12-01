@@ -345,7 +345,7 @@ function downloadOnce(url, destPath, redirectsFollowed = 0) {
         out.close()
         cleanupTmp()
         const err = new Error(`Failed to download ${scriptName}: HTTP ${res.statusCode} from ${url}`)
-        err.statusCode = res.statusCode
+        Object.assign(err, { statusCode: res.statusCode })
         reject(err)
 
         return
@@ -367,7 +367,7 @@ function downloadOnce(url, destPath, redirectsFollowed = 0) {
       const err = new Error(
         `Failed to download ${scriptName}: timed out after ${DOWNLOAD_TIMEOUT_MS}ms from ${url}`
       )
-      err.code = 'ETIMEDOUT'
+      Object.assign(err, { code: 'ETIMEDOUT' })
       req.destroy(err)
     })
     req.on('error', err => {
@@ -569,7 +569,7 @@ function cleanInstallerLogLine(raw: string): string {
 // when it is new enough), so store dirs already on PATH stay ahead of the
 // login-shell entries shell-path.ts merged in front of them.
 function installerEnv(hermesHome) {
-  const env = { ...process.env, HERMES_HOME: hermesHome || process.env.HERMES_HOME || '' }
+  const env: NodeJS.ProcessEnv = { ...process.env, HERMES_HOME: hermesHome || process.env.HERMES_HOME || '' }
 
   // Belt and braces for the installer scripts' default clone source: point
   // install.ps1/install.sh at the fork's repository (they keep their own
