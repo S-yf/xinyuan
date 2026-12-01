@@ -4,8 +4,23 @@ import { translateNow } from '@/i18n'
 import { isOutOfSyncRpcParams } from '@/lib/gateway-rpc'
 import { servedByHermesCloud } from '@/lib/hermes-cloud-host'
 import { isTimeoutError } from '@/lib/with-timeout'
-import { type ErrorToastCategory, recordFriction } from '@/store/desktop-metrics'
 import { requestBackendRestart, requestRoute } from '@/store/recovery-requests'
+
+/** notifyError's summary rules → category (a closed code-defined set, never the error text). */
+export type ErrorToastCategory =
+  | 'api_key_missing'
+  | 'api_key_rejected'
+  | 'disk_full'
+  | 'gateway_auth_failed'
+  | 'method_not_allowed'
+  | 'microphone_permission'
+  | 'other'
+  | 'pool_slot_timeout'
+  | 'restart_required'
+  | 'rpc_out_of_sync'
+  | 'storage_failure'
+  | 'timeout'
+  | 'unclassified'
 
 export type NotificationKind = 'error' | 'warning' | 'info' | 'success'
 
@@ -154,7 +169,7 @@ export const RECOVERY_ACTIONS = {
 const STORAGE_CODE_RE = /['"]code['"]\s*:\s*['"](storage_[a-z_]+|disk_full)['"]/i
 
 interface ErrorSummaryRule {
-  /** The toast's error category for friction telemetry (a closed code-defined set, never the text). */
+  /** The toast's error category (a closed code-defined set, never the text). */
   category: ErrorToastCategory
   test: (msg: string) => boolean
   summarize: (msg: string) => string
@@ -337,7 +352,6 @@ function showNotification(input: NotificationInput, errorCategory: ErrorToastCat
   const kind = input.kind ?? 'info'
 
   if (errorCategory) {
-    recordFriction('error_toast', errorCategory)
   }
 
   const id = input.id ?? `${Date.now()}-${notificationCounter++}`

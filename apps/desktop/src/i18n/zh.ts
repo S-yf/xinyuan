@@ -24,7 +24,6 @@ import { zhPluginUpdate } from './zh_plugin_update'
 import { zhPluginUpdateAll } from './zh_plugin_update_all'
 import { zhPreviewWeb } from './zh_preview_web'
 import { zhProjects } from './zh_projects'
-import { zhSharedMetrics } from './zh_shared_metrics'
 import { zhThemePicker } from './zh_theme_picker'
 import { zhUpdateChannel } from './zh_update_channel'
 
@@ -41,7 +40,6 @@ export const zhOverrides = {
     copyUrl: '复制链接',
     close: '关闭'
   },
-  sharedMetrics: zhSharedMetrics,
   firstRun: zhFirstRun,
   intro: introZh,
   connectors: zhConnectorCard,
@@ -2456,16 +2454,6 @@ export const zhOverrides = {
       securityAuditDesc: '扫描配置与技能中的风险设置',
       backup: '创建备份',
       backupDesc: '打包配置、记忆、技能与会话',
-      debugShare: '调试分享',
-      debugShareDesc: '上传摘要（版本、配置键名、错误计数；不含日志文本），获取可分享链接（6 小时后自动删除）',
-      debugShareConfirm: '将调试报告上传到公开粘贴服务？',
-      debugShareConfirmDesc:
-        '将摘要上传到公开粘贴服务：Xinyuan、Python 和操作系统版本，已连接平台与工具集名称，配置键名（不含值），以及警告/错误计数。不包含任何日志行或消息文本。粘贴内容 6 小时后自动删除；若 paste.rs 不可用，备用的 dpaste.com 会将其公开保留 1 天，且无法提前删除。',
-      debugShareRunning: '正在上传调试报告…',
-      debugShareLinks: '分享链接',
-      debugShareFailed: '调试分享失败',
-      copyLink: '复制链接',
-      linkCopied: '链接已复制',
       curator: '技能维护器',
       curatorDesc: '后台审查并归档过期的智能体自建技能',
       curatorPaused: '已暂停',

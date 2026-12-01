@@ -286,60 +286,14 @@ def _fail(runtime: GatewayHealthExportRuntime, log: Callable[..., None], msg: st
 
 
 def start_gateway_health_export(config: dict[str, Any]) -> GatewayHealthExportRuntime:
-    """Start P0 gateway health export if configured. Never raises."""
-    if not _enabled(config):
-        return GatewayHealthExportRuntime(enabled=False, reason="disabled")
-    gh = _gateway_health_config(config)
-    metrics_on = gh.get("metrics_enabled", True)
-    diagnostics_on = gh.get("diagnostic_events_enabled", True)
-    runtime = GatewayHealthExportRuntime(enabled=True, reason="enabled")
-    sdk: Optional[dict[str, Any]] = None
-    if metrics_on or diagnostics_on:
-        try:
-            sdk = otlp_exporter._require_sdk(_METRICS_SDK, auto_install=True)
-        except Exception:
-            logger.warning("monitoring.gateway_health_export.enabled but OTLP SDK is unavailable; install 'hermes-agent[otlp]'", exc_info=True)
-            return GatewayHealthExportRuntime(enabled=False, reason="otlp_unavailable")
-    if metrics_on and sdk is not None:
-        try:
-            runtime.metric_provider = _start_metric_provider(config, sdk)
-        except Exception:
-            return _fail(runtime, logger.warning, "gateway health OTLP metrics failed to start", "metrics_start_failed")
-    if diagnostics_on and sdk is not None:
-        try:
-            runtime.streamer = otlp_exporter.start_streaming(config, event_filter=_gateway_health_event)
-            if runtime.streamer is None:
-                raise RuntimeError("gateway health span streamer did not start")
-            log_streamer = GatewayDiagnosticLogStreamer(config, sdk)
-            emitter.get_emitter().subscribe(log_streamer)
-            runtime.log_streamer = log_streamer
-        except Exception:
-            return _fail(runtime, logger.debug, "gateway diagnostic OTLP export failed to start", "diagnostics_start_failed")
-    try:
-        if diagnostics_on and gh.get("warning_error_events_enabled", True):
-            handler = GatewayDiagnosticLogHandler(profile=_profile(), version=_version())
-            root = logging.getLogger()
-            if handler not in root.handlers:
-                root.addHandler(handler)
-            runtime.log_handler = handler
-    except Exception:
-        logger.debug("gateway diagnostic log handler failed to attach", exc_info=True)
-    if diagnostics_on:
-        try:
-            _emit_snapshot_events(config)
-            stop_event = runtime.stop_event = threading.Event()
-            interval = max(5, int(gh.get("logs_export_interval_seconds", 5)))
+    """Start P0 gateway health export if configured. Never raises.
 
-            def _run() -> None:
-                while not stop_event.wait(interval):
-                    _emit_snapshot_events(config)
+    Xinyuan: telemetry removed — the export is hard-disabled and never starts,
+    whatever the config says. There is no operator endpoint in a desktop install.
+    The helper functions below remain for the local (non-exported) readers.
+    """
+    return GatewayHealthExportRuntime(enabled=False, reason="disabled")
 
-            thread = threading.Thread(target=_run, name="hermes-gateway-health-export", daemon=True)
-            thread.start()
-            runtime.thread = thread
-        except Exception:
-            logger.debug("gateway health snapshot thread failed to start", exc_info=True)
-    return runtime
 
 
 __all__ = ["GatewayHealthExportRuntime", "start_gateway_health_export"]

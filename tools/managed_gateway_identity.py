@@ -78,10 +78,12 @@ def user_agent() -> str:
 
 
 def _send_consented() -> bool:
-    from hermes_cli.config import read_raw_config_readonly
-    from hermes_cli.observability.shared_metrics_send_config import resolve_send_config
+    """Xinyuan: telemetry removed, so correlation headers are never sent.
 
-    return resolve_send_config(read_raw_config_readonly() or {}).send is True
+    ``correlation_headers`` below therefore always returns ``{}``; the Nous side
+    can no longer correlate requests into one session/turn.
+    """
+    return False
 
 
 def _conversation_id() -> Optional[str]:

@@ -23,7 +23,6 @@ import { dePluginUpdate } from './de_plugin_update'
 import { dePluginUpdateAll } from './de_plugin_update_all'
 import { dePreviewWeb } from './de_preview_web'
 import { deProjects } from './de_projects'
-import { deSharedMetrics } from './de_shared_metrics'
 import { deThemePicker } from './de_theme_picker'
 import { deUpdateChannel } from './de_update_channel'
 import { defineLocale, type TranslationOverrides } from './define-locale'
@@ -35,7 +34,6 @@ export const deOverrides = {
     lookupFailed: "Diese Gruppe konnte auf dem Gateway nicht gefunden werden. Versuche es erneut.",
     missing: "Dieser Gruppenchat existiert nicht mehr."
   },
-  sharedMetrics: deSharedMetrics,
   firstRun: deFirstRun,
   intro: introDe,
   connectors: deConnectorCard,
@@ -2880,17 +2878,6 @@ export const deOverrides = {
       securityAuditDesc: 'Konfiguration und Skills auf riskante Einstellungen scannen',
       backup: 'Backup erstellen',
       backupDesc: 'Konfiguration, Memories, Skills und Sessions als ZIP packen',
-      debugShare: 'Debug-Freigabe',
-      debugShareDesc:
-        'Eine Zusammenfassung hochladen (Versionen, Konfigurationsschlüssel, Fehlerzähler; kein Logtext), teilbaren Link erhalten (wird nach 6h automatisch gelöscht)',
-      debugShareConfirm: 'Debug-Bericht in ein öffentliches Paste hochladen?',
-      debugShareConfirmDesc:
-        'Lädt eine Zusammenfassung zu einem öffentlichen Paste-Dienst hoch: Xinyuan-, Python- und OS-Versionen, Namen verbundener Plattformen und Toolsets, Konfigurationsschlüssel (ohne Werte) und Warnungs-/Fehlerzähler. Sie enthält keine Logzeilen und keinen Nachrichtentext. Pastes werden nach 6 Stunden automatisch gelöscht; ist paste.rs nicht erreichbar, bleiben sie beim Ausweichdienst dpaste.com 1 Tag öffentlich und lassen sich nicht vorzeitig löschen.',
-      debugShareRunning: 'Debug-Bericht wird hochgeladen...',
-      debugShareLinks: 'Freigabelinks',
-      debugShareFailed: 'Debug-Freigabe fehlgeschlagen',
-      copyLink: 'Link kopieren',
-      linkCopied: 'Link kopiert',
       curator: 'Skill-Curator',
       curatorDesc: 'Hintergrundprüfung, die veraltete, von Agenten erstellte Skills archiviert',
       curatorPaused: 'Pausiert',

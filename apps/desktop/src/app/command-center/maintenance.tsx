@@ -6,16 +6,13 @@ import { Button } from '@/components/ui/button'
 import {
   type ActionResponse,
   type CuratorStatusResponse,
-  type DebugShareResponse,
   getActionStatus,
   getCuratorStatus,
   getMemoryStatus,
   type MemoryStatusResponse,
   resetMemory,
-  resolveOwnerNow,
   runBackup,
   runCurator,
-  runDebugShare,
   runDoctor,
   runSecurityAudit,
   setCuratorPaused
@@ -65,8 +62,6 @@ export function MaintenancePanel() {
   const [curatorBusy, setCuratorBusy] = useState(false)
   const [memory, setMemory] = useState<MemoryStatusResponse | null>(null)
   const [memoryBusy, setMemoryBusy] = useState(false)
-  const [share, setShare] = useState<DebugShareResponse | null>(null)
-  const [sharing, setSharing] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -141,36 +136,6 @@ export function MaintenancePanel() {
     [mm]
   )
 
-  const shareDebug = useCallback(async () => {
-    // The backend refuses an unconfirmed upload; ask before anything leaves the machine.
-    // The consent covers the profile shown when it was asked, not one switched to behind the dialog.
-    const owner = resolveOwnerNow()
-
-    if (
-      !(await confirm({
-        confirmLabel: mm.debugShare,
-        description: mm.debugShareConfirmDesc,
-        destructive: true,
-        title: mm.debugShareConfirm
-      }))
-    ) {
-      return
-    }
-
-    setSharing(true)
-    setShare(null)
-    setError('')
-
-    try {
-      setShare(await runDebugShare(owner))
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
-      notifyError(err, mm.debugShareFailed)
-    } finally {
-      setSharing(false)
-    }
-  }, [mm])
-
   const toggleCurator = useCallback(async () => {
     if (!curator) {
       return
@@ -239,37 +204,6 @@ export function MaintenancePanel() {
           label={mm.backup}
           onRun={() => void launch(mm.backup, runBackup)}
         />
-        <OpRow
-          description={mm.debugShareDesc}
-          disabled={sharing}
-          label={sharing ? mm.debugShareRunning : mm.debugShare}
-          onRun={() => void shareDebug()}
-        />
-
-        {share && Object.keys(share.urls).length > 0 && (
-          <div className="mt-2 rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-quinary) p-3">
-            <div className="mb-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-              {mm.debugShareLinks}
-            </div>
-            {Object.entries(share.urls).map(([key, url]) => (
-              <div className="flex items-center justify-between gap-2 py-1" key={key}>
-                <span className="min-w-0 truncate font-mono text-[0.7rem]">
-                  {key}: {url}
-                </span>
-                <Button
-                  onClick={() => {
-                    void window.hermesDesktop.writeClipboard(url)
-                    notify({ durationMs: 1500, kind: 'success', message: mm.linkCopied })
-                  }}
-                  size="xs"
-                  variant="text"
-                >
-                  {mm.copyLink}
-                </Button>
-              </div>
-            ))}
-          </div>
-        )}
 
         {actionStatus && (
           <div className="mt-2">

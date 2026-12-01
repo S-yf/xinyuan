@@ -7,7 +7,7 @@ on:
   # branch). A push to this branch triggers the run instead, so main stays
   # untouched until the build is verified.
   push:
-    branches: [sync-0.23.5]
+    branches: [telemetry-off]
 
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
       - name: Checkout sync branch
         uses: actions/checkout@v4
         with:
-          ref: sync-0.23.5
+          ref: telemetry-off
 
       - name: Set up Node 26
         uses: actions/setup-node@v4
@@ -81,6 +81,18 @@ jobs:
       - name: Electron bootstrap tests
         shell: bash
         run: pnpm --filter ./apps/desktop exec vitest run --project electron electron/bootstrap-runner.test.ts electron/bootstrap-failure-copy.test.ts
+
+      # Telemetry removal verification (150 assertions, v0.23.5-xinyuan.2).
+      # Runs BEFORE Verify no-review on purpose: the runtime relay check
+      # needs ruamel.yaml, which this VM lacks — without it the check
+      # SKIPs (as it did locally) and the hard-off is never actually
+      # executed on CI. Install it first so both validators' runtime
+      # checks execute here.
+      - name: Verify no telemetry (150 assertions)
+        shell: bash
+        run: |
+          python -m pip install ruamel.yaml
+          python verify_no_telemetry.py
 
       - name: Verify no-review (67 assertions)
         shell: bash

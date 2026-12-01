@@ -1296,63 +1296,28 @@ class GatewaySlashCommandsMixin(
         return await self._run_in_executor_with_context(_run)
 
     async def _handle_debug_command(self, event: MessageEvent) -> str:
-        """Handle /debug — bare: privacy notice only; ``upload``: upload ONLY the allowlisted public
-        summary (no log or message text); full logs go to private storage via
-        ``hermes debug share --nous`` from the CLI."""
-        from hermes_cli.debug import (_GATEWAY_PRIVACY_NOTICE, _best_effort_sweep_expired_pastes,
-                                      _is_dpaste_url, _schedule_auto_delete, upload_to_pastebin)
-        from hermes_cli.debug_redaction import redact_debug_support_text
-        from hermes_cli.debug_summary import collect_public_summary
+        """Handle /debug — local-only in Xinyuan (uploads removed with telemetry).
+
+        Bare ``/debug`` explains that uploads are gone; ``/debug local`` in a local
+        session returns the redacted report on this machine; from a chat it is refused
+        (the report can't stay on the machine); ``upload``/``nous`` forms are refused.
+        """
+        from hermes_cli.debug import collect_share_bundle
 
         words = {w.lower() for w in (event.get_command_args() or "").split()}
         wants_local = "local" in words
         is_local_session = getattr(event.source, "platform", None) == Platform.LOCAL
-        if not wants_local and ("upload" not in words or words - {"upload", "nous"}):
-            # Notice first, upload only on the explicit `/debug upload` (#94876): a bare /debug is
-            # not consent to publish this session's logs, nor is `/debug do not upload`.
-            hint = t("gateway.debug.upload_hint_local" if is_local_session else "gateway.debug.upload_hint")
-            return f"{_GATEWAY_PRIVACY_NOTICE}\n\n{hint}"
-        if wants_local and not is_local_session:
-            # From a chat the report can't stay on the machine; `/debug local` must never fall
-            # through to the public paste. `/debug upload` is the upload form.
-            return t("gateway.debug.local_refused")
-        if wants_local:
-            # A local session's `/debug local` (main's CLI form) asks for the report on this machine:
-            # return the redacted report for the client to show, with no network call at all (not
-            # even the expired-paste sweep). Uploading stays on the explicit `/debug upload` form (T7).
-            from hermes_cli.debug import collect_share_bundle
-
+        if wants_local and is_local_session:
+            # A local session's `/debug local` asks for the report on this machine:
+            # return the redacted report for the client to show, with no network call.
             def _collect_local():
                 return collect_share_bundle(log_lines=200)["report"]
 
             return await self._run_in_executor_with_context(_collect_local)
-        if "nous" in words:
-            # `/debug nous upload` consents to private Nous storage; the gateway only has the public
-            # paste, so refuse rather than publish under a consent that named another destination.
-            return t("gateway.debug.nous_refused")
-
-        def _collect_and_upload():  # blocking I/O (dump capture, log reads, uploads) -> thread
-            _best_effort_sweep_expired_pastes()
-            report = collect_public_summary(log_lines=200)
-            try:
-                urls = {t("gateway.debug.report_label"): upload_to_pastebin(report)}
-            except Exception as exc:
-                return t("gateway.debug.upload_failed", error=redact_debug_support_text(exc))
-            _schedule_auto_delete(list(urls.values()))  # paste.rs only; dpaste.com has no delete
-            label_width = max(len(k) for k in urls)
-            # The 6-hour line is only true for paste.rs; the privacy notice above already states
-            # the dpaste.com fallback retention, so drop the line rather than contradict it.
-            auto_delete = [] if any(map(_is_dpaste_url, urls.values())) else [
-                t("gateway.debug.auto_delete")]
-            return "\n".join([_GATEWAY_PRIVACY_NOTICE, "", t("gateway.debug.header"), "",
-                              *(f"`{label:<{label_width}}`  {url}" for label, url in urls.items()),
-                              "", *auto_delete, t("gateway.debug.full_logs_hint"),
-                              t("gateway.debug.share_hint")])
-
-        # _run_in_executor_with_context, not a bare hop: this collects the profile's logs/config off
-        # ``get_hermes_home()`` and uploads them to a public paste. Losing the contextvar override
-        # would publish the DEFAULT profile's diagnostics from another profile's chat.
-        return await self._run_in_executor_with_context(_collect_and_upload)
+        if wants_local:
+            return t("gateway.debug.local_refused")
+        return ("Debug uploads are removed in Xinyuan (telemetry off): nothing was uploaded.\n"
+                "Run `/debug local` in a local session to view the report on this machine.")
 
     async def _handle_update_command(self, event: MessageEvent) -> str:
         """Handle /update — spawn ``hermes update`` detached (``setsid``) so it survives the gateway

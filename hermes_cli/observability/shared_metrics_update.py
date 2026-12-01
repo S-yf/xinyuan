@@ -8,9 +8,10 @@ it is the finalizer it parks the receipt under the store dir (stdlib-only code i
 and :func:`report_pending_updates` records it on the next Xinyuan start.
 
 Desktop's packaged updaters (electron-updater, App Installer, Store) never run ``hermes update``;
-Desktop reports their outcome through the ``shared_metrics.update_run`` RPC instead. Desktop's
+their outcome used to be reported through a desktop metrics RPC that Xinyuan removed with
+telemetry, so those runs are simply not counted here. Desktop's
 source-checkout hand-off DOES run ``hermes update``; that receipt is tagged ``initiator=desktop``
-and counted here, never by the RPC, so no run is counted twice.
+and counted here, so no run is counted twice.
 
 Run and stage rows agree on where a FAILED run stopped: a run whose ``failed_stage`` names a stage it
 never marked (it exited inside it, before the stage's END mark) also gets one failed stage row for it.

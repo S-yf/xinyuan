@@ -24,7 +24,6 @@ import { esPluginUpdate } from './es_plugin_update'
 import { esPluginUpdateAll } from './es_plugin_update_all'
 import { esPreviewWeb } from './es_preview_web'
 import { esProjects } from './es_projects'
-import { esSharedMetrics } from './es_shared_metrics'
 import { esThemePicker } from './es_theme_picker'
 import { esUpdateChannel } from './es_update_channel'
 import { introEs } from './intro-es'
@@ -35,7 +34,6 @@ export const esOverrides = {
     lookupFailed: "No se pudo encontrar este grupo en la pasarela. Inténtalo de nuevo.",
     missing: "Este chat de grupo ya no existe."
   },
-  sharedMetrics: esSharedMetrics,
   firstRun: esFirstRun,
   intro: introEs,
   connectors: esConnectorCard,
@@ -2872,17 +2870,6 @@ export const esOverrides = {
       securityAuditDesc: 'Analizar la configuración y las skills en busca de ajustes riesgosos',
       backup: 'Crear copia de seguridad',
       backupDesc: 'Comprimir la configuración, memorias, skills y sesiones en un archivo ZIP',
-      debugShare: 'Compartir datos de depuración',
-      debugShareDesc:
-        'Sube un resumen (versiones, claves de configuración, recuentos de errores; sin texto de registros) y obtén un enlace para compartir (se elimina automáticamente en 6 h)',
-      debugShareConfirm: '¿Subir el informe de depuración a un paste público?',
-      debugShareConfirmDesc:
-        'Sube un resumen a un servicio de paste público: versiones de Xinyuan, Python y del sistema operativo, nombres de las plataformas conectadas y de los toolsets, claves de configuración (sin valores) y recuentos de advertencias/errores. No contiene líneas de registro ni texto de mensajes. Los pastes se eliminan automáticamente a las 6 horas; si paste.rs no está disponible, la alternativa dpaste.com los mantiene públicos 1 día y no se pueden eliminar antes.',
-      debugShareRunning: 'Subiendo informe de depuración…',
-      debugShareLinks: 'Enlaces para compartir',
-      debugShareFailed: 'No se pudieron compartir los datos de depuración',
-      copyLink: 'Copiar enlace',
-      linkCopied: 'Enlace copiado',
       curator: 'Curador de skills',
       curatorDesc: 'Revisión en segundo plano que archiva skills creados por agentes que ya no se usan',
       curatorPaused: 'En pausa',

@@ -43,7 +43,6 @@ import type { SessionInfo } from '@/types/hermes'
 import { dropQueuedLaunchPicksForProfile, migrateQueuedLaunchPicksForProfile } from './composer-queued-pick'
 import { dropStatusDrawersForProfile, migrateStatusDrawersForProfile } from './composer-status-drawer'
 import { registryConnectionKind } from './connection-registry-state'
-import { dropDesktopMetricsForProfile, migrateDesktopMetricsForProfile, recordDislike } from './desktop-metrics'
 import { dialedGatewayModeFor } from './gateway'
 import {
   adoptPendingRuntimeTabs,
@@ -2686,7 +2685,6 @@ export function dropTilesForProfile(
   // connection scope so deletion cannot erase same-named local tabs instead.
   const ambientConnection = tileConnectionId || LOCAL_CONNECTION_ID
   const removedScope = backendScopeKey(route ? routeConnection : ambientConnection, routeProfile || name)
-  dropDesktopMetricsForProfile(name, (route ? routeConnection : ambientConnection) || LOCAL_CONNECTION_ID)
 
   const ownerMatches = (owner: SessionProfileRoute | undefined): boolean => {
     if (!owner) {
@@ -2779,9 +2777,6 @@ export async function migrateTilesForProfile(oldProfile: string, newProfile: str
     return
   }
 
-  // Drain queued metric publications before changing local ownership. Keep all UI migrations
-  // below contiguous, so waiting for a frozen peer's coordinator cannot expose a half-rename.
-  await migrateDesktopMetricsForProfile(from, to)
 
   const renamedOwner = (owner: SessionProfileRoute | undefined) => renameLocalOwnerRoute(owner, from, to)
 
@@ -2843,7 +2838,6 @@ export function reopenLastClosedTile(): void {
         ownerRoute: tile.ownerRoute
       })
       focusOpenSession(storedSessionId)
-      recordDislike('undo', 'closed_tab')
 
       return
     }

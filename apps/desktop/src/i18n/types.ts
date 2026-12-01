@@ -34,7 +34,6 @@ import type { PluginUpdateAllTranslations, PluginUpdateTranslations } from './ty
 import type { SidebarProjectsTranslations } from './types_projects'
 import type { RightSidebarTranslations } from './types_right_sidebar'
 import type { SandboxCopy } from './types_sandbox'
-import type { SharedMetricsTranslations } from './types_shared_metrics'
 import type { ThemePickerCopy } from './types_theme_picker'
 import type { UninstallSectionTranslations } from './types_uninstall_section'
 import type { UpdateChannelCopy } from './types_update_channel'
@@ -95,8 +94,6 @@ interface ModeOptionCopy {
 }
 
 export interface Translations extends NoticeTranslations {
-  /** Shared-metrics consent: first-run dialog + Settings › Safety toggles. */
-  sharedMetrics: SharedMetricsTranslations
   /** A profile a plugin runs in a sandbox: its planned start, restart and stop. */
   sandbox: SandboxCopy
   appTour: AppTourTranslations
@@ -2258,15 +2255,6 @@ export interface Translations extends NoticeTranslations {
       securityAuditDesc: string
       backup: string
       backupDesc: string
-      debugShare: string
-      debugShareDesc: string
-      debugShareConfirm: string
-      debugShareConfirmDesc: string
-      debugShareRunning: string
-      debugShareLinks: string
-      debugShareFailed: string
-      copyLink: string
-      linkCopied: string
       curator: string
       curatorDesc: string
       curatorPaused: string

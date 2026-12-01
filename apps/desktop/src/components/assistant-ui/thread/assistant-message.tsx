@@ -84,14 +84,12 @@ import { useEnterAnimation } from '@/lib/use-enter-animation'
 import { cn } from '@/lib/utils'
 import { playSpeechText, stopVoicePlayback } from '@/lib/voice-playback'
 import { $billingBlock, requestBillingSettings, runBillingRecovery } from '@/store/billing-block'
-import { DESKTOP_BUTTON_ACTIONS, recordAction } from '@/store/desktop-metrics'
 import { openFreeTierSignIn } from '@/store/free-tier-sign-in'
 import { notifyError } from '@/store/notifications'
 import { startManualProviderOAuth } from '@/store/onboarding'
 import { useReplyAwaitingContinuation } from '@/store/paused-replies'
 import { $activeGatewayProfile, normalizeProfileKey, requestFreshSession } from '@/store/profile'
 import { sessionCommandApprovalPending } from '@/store/prompts'
-import { requestSendDiagnostics } from '@/store/send-diagnostics'
 import { $connection, $currentModel, setModelPickerOpen } from '@/store/session'
 import { sessionTileDelegate } from '@/store/session-states'
 import { notifyThreadEditOpen } from '@/store/thread-scroll'
@@ -1063,13 +1061,6 @@ const ErrorDetailsBlock: FC<{ errorText: string; hidden: boolean; id: string; su
             {remoteConnection ? copy.errorOpenDesktopLogs : copy.errorOpenLogs}
           </button>
         )}
-        <button
-          className="aui-error-details-link"
-          onClick={() => requestSendDiagnostics(diagnosticsText())}
-          type="button"
-        >
-          {copy.errorSendDiagnostics}
-        </button>
       </div>
     </div>
   )
@@ -1161,7 +1152,6 @@ const ERROR_ACTION_RENDERERS: Record<ErrorActionId, (ctx: ErrorActionContext) =>
         className={className}
         onClick={() => {
           triggerHaptic('submit')
-          recordAction(DESKTOP_BUTTON_ACTIONS.messageRetry, 'click')
         }}
         type="button"
       >
@@ -1375,7 +1365,6 @@ const AssistantActionBar: FC<MessageActionProps & { durationS?: number }> = ({
     }
 
     triggerHaptic('submit')
-    recordAction(DESKTOP_BUTTON_ACTIONS.messageRetry, 'click')
     reloadMessage()
   }, [reloadDisabled, reloadMessage])
 
@@ -1399,7 +1388,6 @@ const AssistantActionBar: FC<MessageActionProps & { durationS?: number }> = ({
       appearance="icon"
       buttonSize="icon"
       label={copy.copy}
-      onCopied={() => recordAction(DESKTOP_BUTTON_ACTIONS.messageCopy, 'click')}
       text={getMessageText}
     />
   )
