@@ -136,7 +136,6 @@ function TopCenterStack({
           <Button
             className="-mr-2"
             onClick={() => {
-              notifications.forEach(notification => noteUserDismissed(notification.id))
               // Clears every transient toast, as before; persistent cards in
               // this stack go too, since Clear all is the explicit dismissal.
               clearNotifications()
