@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
+import { pathToFileURL } from 'node:url'
 import { isMain } from './utils.mjs'
 import { readPackagingInputs, preparationRequired } from './prepared-packaging.mjs'
 import { readNativeInputs } from './prepared-native-deps.mjs'
@@ -17,7 +18,7 @@ const architectures = ['--x64', '--arm64', '--ia32', '--armv7l', '--universal']
 // electron-builder's asar/blockmap pass outgrows the default V8 heap. Set here,
 // not via a cross-env prefix on the `builder` script: cross-env strips `'` from
 // forwarded arguments (#103010) and needs its bin installed (#110121).
-const HEAP_FLAG = '--max-old-space-size=16384'
+const HEAP_FLAG = '--max-old-space-size=65536'
 
 /**
  * Inherited NODE_OPTIONS stay byte-identical (quoted preload paths survive); the
@@ -149,7 +150,8 @@ export function runElectronBuilder(args, { spawn = spawnSync } = {}) {
   pinnedPackageRoot(source, 'app-builder-lib')
   const require = createRequire(path.join(builder, 'package.json'))
   const bin = require(path.join(builder, 'package.json')).bin['electron-builder']
-  const preloads = []
+  // --import reads a bare Windows path's drive letter as a URL scheme.
+  const preloads = ['--import', pathToFileURL(path.join(import.meta.dirname, 'patch-electron-builder-copy.mjs')).href]
   if (process.platform === 'darwin') {
     preloads.push('--import', path.join(import.meta.dirname, 'patch-electron-builder-mac-binary.mjs'))
     preloads.push('--require', path.join(import.meta.dirname, 'dmgbuild-diagnostics.cjs'))
