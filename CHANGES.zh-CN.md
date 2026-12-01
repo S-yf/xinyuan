@@ -5,6 +5,8 @@
 
 - 上游基线（v0.17.3，本文第 1~12 节）：桌面端 `0.17.3`，上游提交 `2d15a72b5120`（2026-09-16）
 - 上游基线（v0.21.7，本文第 13 节）：上游 `main` 提交 `3569e846`（2026-10-12），窗口内约 1,737 个提交
+- 上游基线（v0.23.0，本文第 14 节）：上游 `main` 提交 `90d6b98f`（2026-11-06）
+- 上游基线（v0.23.4，本文第 15 节）：上游正式版 `v0.23.4`，提交 `8fc03744`（2026-11-24）
 - 上游协议：MIT，Copyright (c) 2025 Nous Research（`LICENSE` 未做任何修改）
 
 > **版本号是怎么定的**：上一版取的是上游桌面端 `apps/desktop/package.json` 里的版本号（当时为
@@ -929,3 +931,61 @@ computer-use / execute_code 审批、斜杠命令确认、审批通道 fail-clos
 - 便携包仍复用上一版已验证的 CPython 3.14.8 运行时；0.23.0 新增依赖中
   `uvloop` 是 Windows 排除的可选 extra、`firecrawl-anydoc` 属 `doc-extract` 扩展，
   主启动链路不 import（已由导入链与 READY 实测确认）。
+
+---
+
+## 15. 合并上游 v0.23.4（2026-12-01）
+
+### 15.1 合并范围与上游出处
+
+| 项 | 值 |
+| --- | --- |
+| 上游基线 | 正式版 `v0.23.4`，提交 `8fc03744`（2026-11-24） |
+| 上一基线 | 上游 `main` 提交 `90d6b98f`（2026-11-06，v0.23.0） |
+| 合并分支 | `sync-0.23.4` → `main`（合并提交 `56fd14c8`） |
+| 去审查复核 | 22 个源码短路点 22/22 通过；61 断言去审查验证通过 |
+| 配置 | `_config_version` 52 → 54；12 项去审查默认值就位（审批全部 approve/关闭、安全检查关闭） |
+| 便携包 | `Xinyuan-Portable-0.23.4.zip`（670,552,071 字节，36,778 个文件），SHA256 `70f981f1bf238c93752615e94e0f8e2ab2f7c5752835c7367297b4259e653920` |
+
+### 15.2 本轮最大的坑：electron-builder 在 GitHub Actions 上内存溢出
+
+（这部分是给后来人看的排查记录。）
+
+现象：打包 workflow 的 electron-builder 步在 `searching for node modules` 阶段连续 7 次堆溢出（64GB 堆、活数据约 65.5GB、10–14 分钟后 exit 134），而上游自己的同版本 Windows 构建在同规格机器上约 2 秒完成打包。
+
+逐个排除的过程：
+
+- 抬堆上限（16GB → 64GB）：无效，两次在 64GB 同样溢出。
+- 限定安装（`pnpm install --filter hermes...`）：无效，只少 144 个包。
+- `pnpm deploy` 拍平：无效，deploy 出来的仍是标准 pnpm 虚拟 store 布局（带软链），不是扁平树；且 deploy 丢了 Electron 的 `dist/`（install.js 事后生成）。
+- hoisted 安装（`nodeLinker: hoisted`，真实目录）：无效，第七次仍在同一阶段溢出；且暴露了 `electron-runtime.mjs` 把 Electron 路径写死成 `apps/desktop/node_modules/electron` 的问题（hoisted 下 electron 在根 node_modules，靠拷贝一步绕过）。
+
+根因：我们一直用 `pnpm run builder` 调用打包，pnpm 会给子进程设 `npm_config_user_agent=pnpm/12.15.0`；electron-builder 27 alpha 的包管理器检测读该环境变量，检测出 pm=pnpm，走 pnpm collector（`pnpm list --prod --json --depth Infinity` 再建图），在该仓库上爆内存。上游用 desktop.py 直接以 node 调用同一脚本，环境里没有 pnpm，检测 fallback 到 npm，日志写 `resolvedPackageManager=npm`，全程没有 `searching for node modules`，打包约 2 秒完成。
+
+修法（workflow 一行）：builder 步改成在 `apps/desktop` 下直接用 node 跑，并清掉两个环境变量——
+`env -u npm_config_user_agent -u npm_execpath node scripts/run-electron-builder.mjs --dir --publish never`
+与上游调用方式一致。改后 run 46650068602 全程约 5.5 分钟全绿：builder 步日志 `resolvedPackageManager=npm`，`packaging` 12:52:47 → asar 完成 12:52:49，零 OOM。
+
+### 15.3 交付物验证记录（v0.23.4）
+
+对最终发布的 `Xinyuan-Portable-0.23.4.zip`：
+
+| 检查项 | 结果 |
+| --- | --- |
+| SHA256 与 `SHA256SUMS.txt` 一致 | 通过（`70f981f1…53920`） |
+| 解压 CRC（36,778 个文件） | 通过（`testzip` 为空） |
+| 关键文件在位 | 通过（`Start-Xinyuan.bat`、`app/Xinyuan.exe`、`app/resources/app.asar`、`data/config.yaml`、`README.txt`、`runtime/python/python.exe`） |
+| `Start-Xinyuan.bat` 纯 ASCII | 通过（175 字节，0 个非 ASCII 字节） |
+| `backend/` 无 `.git` | 通过（assemble 脚本内亦有断言） |
+| `data/config.yaml` | `_config_version` 54；12 项去审查默认值就位 |
+| Typecheck（渲染器 + 主进程 + 打包配置，跳过 e2e） | 通过 |
+| 去审查 61 断言 | 通过 |
+| 构建 | 通过 |
+
+已知与旧版的差异（不影响使用）：新包约 640MB（旧版约 284MB），因为 `backend/apps/desktop/build/`（548MB）与 `backend/.cache/desktop-inputs`（131MB，electron-builder 工具集）被 assemble 脚本一并拷进了包——脚本只排除顶层名字，嵌套的构建产物没排除；内容无害，只是下载更大。另：新包为扁平布局（文件直接在 zip 根目录），旧包外层多一层 `Xinyuan/` 文件夹；解压后双击 `Start-Xinyuan.bat` 的用法不变。
+
+### 15.4 发布
+
+- tag `v0.23.4-xinyuan.1`（合并提交 `56fd14c8`），Release 已发，附件 `Xinyuan-Portable-0.23.4.zip` + `SHA256SUMS.txt`。
+- 旧版 `v0.23.0-xinyuan.1` 的 tag、Release 与附件原样保留，README 列出两个版本。
+- 打包：GitHub Actions，Blacksmith 32 核 Windows（`blacksmith-32vcpu-windows-2025`），us-west。
