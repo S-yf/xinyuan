@@ -21,7 +21,14 @@ Use any model you want — [Nous Portal](https://portal.nousresearch.com), OpenR
 ## 一、下载安装（普通用户看这里）
 
 1. 打开 **[Releases 下载页](https://github.com/YUANGEGE1234/xinyuan/releases/latest)**
-2. 下载 `Xinyuan-Portable-0.23.0.zip`（约 284 MB）
+2. 下载最新版（两个版本都保留，旧版地址不变）：
+
+| 版本 | 上游基线 | 下载 | 大小 |
+| --- | --- | --- | --- |
+| **v0.23.4-xinyuan.1**（最新） | 上游 v0.23.4（2026-11-24） | [Xinyuan-Portable-0.23.4.zip](https://github.com/xinyuan-ai/xinyuan/releases/download/v0.23.4-xinyuan.1/Xinyuan-Portable-0.23.4.zip) | 约 640 MB |
+| v0.23.0-xinyuan.1 | 上游 v0.23.0 | [Xinyuan-Portable-0.23.0.zip](https://github.com/xinyuan-ai/xinyuan/releases/download/v0.23.0-xinyuan.1/Xinyuan-Portable-0.23.0.zip) | 约 284 MB |
+
+   SHA256 校验见各版本 Release 里附带的 `SHA256SUMS.txt`。
 3. 解压到任意位置（桌面、D 盘都行，**路径可以带中文和空格**）
 4. 双击文件夹里的 **`Start-Xinyuan.bat`**
 5. 第一次启动会弹出配置窗口：**填 API 密钥，再添加一个或多个模型**。
@@ -54,7 +61,7 @@ for the separate MSIX/App Installer package and its update ownership.
 | --- | --- |
 | **上游仓库** | [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) |
 | **上游作者** | [Nous Research](https://nousresearch.com) |
-| **上游版本** | 上游 `main` @ 2026-11-06（提交 `90d6b98f`），紧随上游 release **`v0.23.0`** |
+| **上游版本** | 上游正式版 **`v0.23.4`**（2026-11-24，提交 `8fc03744`）；旧版 v0.23.0-xinyuan.1 基于上游 `main` @ 2026-11-06（提交 `90d6b98f`） |
 | **开源协议** | MIT License |
 | **原始版权** | Copyright (c) 2025 Nous Research |
 
