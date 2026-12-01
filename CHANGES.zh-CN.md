@@ -1067,4 +1067,14 @@ computer-use / execute_code 审批、斜杠命令确认、审批通道 fail-clos
 
 workflow 改到新分支/新版本：触发分支 `sync-0.23.5`、checkout ref、版本号 0.23.4→0.23.5、artifact 名、assemble `--version 0.23.5`、验证脚本 `verify_no_review235.py`。其余管线不动（Blacksmith 32 核 Windows、直接 node 打包、hoisted、64GB 堆、跳过 e2e 的 Typecheck）。新增一步 Electron bootstrap 专项测试（`vitest run --project electron electron/bootstrap-runner.test.ts electron/bootstrap-failure-copy.test.ts`，纯 node 测试，Windows 上 globalSetup 直接返回）。
 
-（构建完成后补：run 号、builder 步检测结果与耗时、便携包文件名/SHA256/大小、校验表、tag 与 Release 链接。）
+构建结果（2026-12-01）：第一次 run [46669535365](https://github.com/xinyuan-ai/xinyuan/actions/runs/46669535365) 在 Typecheck 步失败——新增的 bootstrap 代码有 4 处 TypeScript 类型错误（`Error.statusCode`/`Error.code` 赋值、`installerEnv` 的 env 类型），修后（`Object.assign` + `NodeJS.ProcessEnv` 注明，3 行，无运行时行为变化）重推；第二次 run [46670383088](https://github.com/xinyuan-ai/xinyuan/actions/runs/46670383088)（head `b387ac59`）全绿，job 14:42:22–14:45:41 UTC（3 分 19 秒），17 步全部 success：Typecheck、Electron bootstrap tests、Verify no-review（67 断言）、Build desktop、Place Electron、Prepare Electron runtime、Electron builder、Assemble、Check、Upload。
+
+builder 步检测结果：`resolvedPackageManager=npm`（直接 node 调用、清 `npm_config_user_agent`/`npm_execpath` 的修法在 0.23.5 上再次证实），日志中 `"searching for node modules"` 出现 0 次，打包命令启动后约 4 秒即出 `packaging platform=win32 arch=x64 electron=44.10.2`。
+
+便携包：`Xinyuan-Portable-0.23.5.zip`，671,847,988 字节、37,081 个文件，SHA256 `9e7f1947bd25c1b85d66a9cbc9d6a33c5d0bf49b7f056e593594983326006efc`（与 `SHA256SUMS.txt` 一致，artifact 上传摘要 `915739a8…` 已核对）。
+
+本地静态校验（43 项，全过，不执行包内代码）：解压 CRC 全过；`Start-Xinyuan.bat` 纯 ASCII；backend 无 `.git`；`backend/scripts/install.ps1` 在位；`data/config.yaml` 的 `_config_version` 为 54，12 项去审查默认值逐项就位；主进程包（`electron-main.mjs`）只引用 fork 的 raw 地址（`raw.githubusercontent.com/xinyuan-ai/xinyuan`），无上游 raw/克隆地址，`HERMES_REPO_URL`、`packagedRepoRoots`、bootstrap-cache 回落、中文下载报错与中文阶段名均已编译进包；渲染器包里 `openLogs`、`probeErrorDetails`、`安装失败`、`连接另一台电脑`、`打开日志` 均在位。
+
+发布：分支 `sync-0.23.5` 合并进 main（提交 `02b3cd5a`），打 tag `v0.23.5-xinyuan.1`，Release：https://github.com/xinyuan-ai/xinyuan/releases/tag/v0.23.5-xinyuan.1（附件 zip + `SHA256SUMS.txt`）；README 改为三版本下载表（v0.23.5 最新 + v0.23.4 + v0.23.0，旧链接与文件名原样保留）。旧版 v0.23.4-xinyuan.1 与 v0.23.0-xinyuan.1 未动。
+
+已知遗留（不影响使用，下轮处理）：包内 `app.asar` 里的 `package.json` 的 `repository` 字段仍指向上游地址（electron-builder 原样复制桌面 `package.json` 的元数据），无任何运行时下载走这条地址；`redact_for_egress` 强制脱敏（E1）与子代理 `desktop_project` 禁用（C1）按本节 16.2 的决定保留原样，需用户定夺后再动。
