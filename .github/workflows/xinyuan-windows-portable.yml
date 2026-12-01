@@ -92,6 +92,15 @@ jobs:
           mv deploy-tmp/node_modules apps/desktop/node_modules
           rm -rf deploy-tmp
 
+      # pnpm deploy copies packages from the content-addressable store, so
+      # the Electron binary that step 12 installed into the virtual-store
+      # electron package (dist/) is gone with the old node_modules. Run the
+      # explicit preparation again so install.js unpacks it into the flat
+      # tree's electron package (run 46614856314 failed here in <1s).
+      - name: Prepare Electron runtime in flat tree
+        shell: bash
+        run: node scripts/build/electron-runtime.mjs --source .
+
       - name: Electron builder (dir, no publish)
         shell: bash
         env:
