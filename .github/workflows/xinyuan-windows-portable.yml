@@ -42,10 +42,16 @@ jobs:
 
       - name: Install JS dependencies
         shell: bash
-        # Desktop-only install (repo's install:desktop): the full-workspace
-        # install puts ~1,213 packages in the pnpm store and electron-builder's
-        # pnpm scan OOMs even at 64GB; the desktop prod closure is ~234.
-        run: pnpm install --trust-lockfile --filter hermes...
+        # Desktop-only install (repo's install:desktop).
+        # node-linker=hoisted: electron-builder 27 alpha's pnpm collector
+        # OOMs (65GB heap, five runs) scanning the isolated virtual store
+        # (symlink/junction graph) on Windows. A hoisted layout is real
+        # directories, which the collector explicitly supports and bounds
+        # its search on. pnpm deploy did NOT flatten the tree (it
+        # reproduces the same virtual store), so the deploy step is gone.
+        run: |
+          printf 'node-linker=hoisted\n' >> .npmrc
+          pnpm install --trust-lockfile --filter hermes...
 
       # Root package.json has no typecheck/build/builder scripts; they live
       # in apps/desktop (package name "hermes"). Run 45881774571 failed with
@@ -74,30 +80,6 @@ jobs:
       # absent; prepare-packaging-tools refuses to install it lazily
       # (run 45882371316 failed here). Prepare it explicitly first.
       - name: Prepare Electron runtime
-        shell: bash
-        run: node scripts/build/electron-runtime.mjs --source .
-
-      # electron-builder's pnpm scan walks the workspace's symlinked store
-      # and explodes (65GB heap, three runs). Deploy the desktop app to a
-      # flat tree and swap it in, so the scan sees real directories.
-      # Deploy without --prod: the builder resolves electron-builder,
-      # app-builder-lib and electron from this tree (pinnedPackageRoot);
-      # the collector still packages production deps only (pnpm list --prod).
-      - name: Deploy flat node_modules for builder
-        shell: bash
-        run: |
-          rm -rf deploy-tmp
-          pnpm --filter hermes deploy ./deploy-tmp
-          rm -rf apps/desktop/node_modules
-          mv deploy-tmp/node_modules apps/desktop/node_modules
-          rm -rf deploy-tmp
-
-      # pnpm deploy copies packages from the content-addressable store, so
-      # the Electron binary that step 12 installed into the virtual-store
-      # electron package (dist/) is gone with the old node_modules. Run the
-      # explicit preparation again so install.js unpacks it into the flat
-      # tree's electron package (run 46614856314 failed here in <1s).
-      - name: Prepare Electron runtime in flat tree
         shell: bash
         run: node scripts/build/electron-runtime.mjs --source .
 
