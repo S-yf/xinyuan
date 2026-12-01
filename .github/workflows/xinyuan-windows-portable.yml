@@ -69,6 +69,8 @@ jobs:
 
       - name: Electron builder (dir, no publish)
         shell: bash
+        env:
+          NODE_OPTIONS: --max-old-space-size=65536
         run: pnpm --filter ./apps/desktop run builder -- --dir --publish never
 
       - name: Assemble portable package
