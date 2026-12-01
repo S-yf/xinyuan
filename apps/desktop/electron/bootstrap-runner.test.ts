@@ -280,6 +280,94 @@ test('resolveInstallScript fails closed instead of executing an installed stale 
   }
 })
 
+// Xinyuan fork: a packaged build finds its bundled install script under
+// <package>/backend without touching the network.
+test('resolveInstallScript prefers a local script from a packaged repo root', async () => {
+  const home = mkTmpHome()
+
+  try {
+    const commit = 'b'.repeat(40)
+    const packagedRoot = path.join(home, 'backend')
+    fs.mkdirSync(path.join(packagedRoot, 'scripts'), { recursive: true })
+    fs.writeFileSync(path.join(packagedRoot, 'scripts', SCRIPT_NAME), 'bundled installer\n')
+
+    const result = await resolveInstallScript({
+      installStamp: { commit, branch: 'main' },
+      sourceRepoRoot: null,
+      packagedRepoRoots: [packagedRoot],
+      hermesHome: home,
+      emit: () => {},
+      _download: async () => {
+        throw new Error('must not download when a local script exists')
+      }
+    })
+
+    assert.equal(result.source, 'local')
+    assert.equal(result.path, path.join(packagedRoot, 'scripts', SCRIPT_NAME))
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true })
+  }
+})
+
+// Xinyuan fork: when the download fails, a fresh (< 7 days) script already
+// in the bootstrap cache is reused instead of failing the install.
+test('resolveInstallScript falls back to a fresh cached script when the download fails', async () => {
+  const home = mkTmpHome()
+
+  try {
+    const commit = 'c'.repeat(40)
+    const cached = cachedScriptPath(home, commit)
+    fs.mkdirSync(path.dirname(cached), { recursive: true })
+    fs.writeFileSync(cached, 'cached installer\n')
+
+    const result = await resolveInstallScript({
+      installStamp: { commit, branch: 'main' },
+      sourceRepoRoot: null,
+      hermesHome: home,
+      emit: () => {},
+      _download: async () => {
+        throw new Error('network down')
+      }
+    })
+
+    assert.equal(result.source, 'cached')
+    assert.equal(result.path, cached)
+    assert.equal(fs.readFileSync(cached, 'utf8'), 'cached installer\n')
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true })
+  }
+})
+
+// ... but a stale cached script is never executed: the fail-closed rule
+// still holds when the cache is older than 7 days.
+test('resolveInstallScript fails closed when the only cached script is stale', async () => {
+  const home = mkTmpHome()
+
+  try {
+    const commit = 'd'.repeat(40)
+    const cached = cachedScriptPath(home, commit)
+    fs.mkdirSync(path.dirname(cached), { recursive: true })
+    fs.writeFileSync(cached, 'stale cached installer\n')
+    const eightDaysAgo = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000)
+    fs.utimesSync(cached, eightDaysAgo, eightDaysAgo)
+
+    await assert.rejects(
+      resolveInstallScript({
+        installStamp: { commit, branch: 'main' },
+        sourceRepoRoot: null,
+        hermesHome: home,
+        emit: () => {},
+        _download: async () => {
+          throw new Error('network down')
+        }
+      }),
+      /network down/
+    )
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true })
+  }
+})
+
 // #112675: install.sh colours its banners and curl/uv redraw progress with \r
 // even into a pipe; the overlay renders lines as plain text, so the emitter
 // must hand every consumer (log ring, Details panel, Copy output) the text a

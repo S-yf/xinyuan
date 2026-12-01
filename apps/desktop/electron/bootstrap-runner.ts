@@ -64,9 +64,9 @@ type ResolveHeadFn = (activeRoot: string | null | undefined) => string | null
  */
 function resolveCheckoutHead(
   activeRoot: string | null | undefined,
-  opts: { execGit?: ExecGitFn; gitBinary?: string } = {}
+  opts: { execGit?: ExecGitFn; gitBinary?: string | null } = {}
 ): string | null {
-  if (!activeRoot) {
+  if (!activeRoot || opts.gitBinary === null) {
     return null
   }
 
@@ -188,20 +188,27 @@ function installScriptKind() {
   return process.platform === 'win32' ? 'powershell' : 'posix'
 }
 
-function resolveLocalInstallScript(sourceRepoRoot) {
-  if (!sourceRepoRoot) {
-    return null
+function resolveLocalInstallScript(sourceRepoRoot, extraRoots = []) {
+  // Packaged builds ship the repository tree under <package>/backend, so a
+  // local install script can live in more than one root: the dev checkout
+  // (SOURCE_REPO_ROOT) and any packaged roots the caller passes in
+  // (HERMES_DESKTOP_HERMES_ROOT, <resources>/../../backend). Try each in
+  // order; a missing or unreadable candidate simply falls through.
+  const roots = [sourceRepoRoot, ...(extraRoots || [])].filter(Boolean)
+
+  for (const root of roots) {
+    const candidate = path.join(root, 'scripts', installScriptName())
+
+    try {
+      fs.accessSync(candidate, fs.constants.R_OK)
+
+      return candidate
+    } catch {
+      // Try the next candidate root.
+    }
   }
 
-  const candidate = path.join(sourceRepoRoot, 'scripts', installScriptName())
-
-  try {
-    fs.accessSync(candidate, fs.constants.R_OK)
-
-    return candidate
-  } catch {
-    return null
-  }
+  return null
 }
 
 function bootstrapCacheDir(hermesHome) {
@@ -224,90 +231,201 @@ function cachedScriptPath(hermesHome, cacheKey) {
   return path.join(bootstrapCacheDir(hermesHome), `install-${cacheKey}.${process.platform === 'win32' ? 'ps1' : 'sh'}`)
 }
 
-function downloadInstallScript(ref, destPath) {
-  // Fetch from GitHub raw at the install ref: the packaged SHA for a fresh
-  // install, the branch for an existing checkout or a non-git fallback stamp
-  // (never the all-zero placeholder, which is not a real GitHub commit).
+// ---------------------------------------------------------------------------
+// Installer download (Xinyuan fork)
+// ---------------------------------------------------------------------------
+//
+// The installer is fetched from the fork's own repository, never from
+// upstream: the commit pinned into a packaged build is a fork commit that
+// does not exist upstream (raw.githubusercontent.com would 404), and
+// raw.githubusercontent.com is frequently reset from China (ECONNRESET).
+// A download failure first retries with backoff, then falls back to a fresh
+// (< 7 days) script already in the bootstrap cache; only when there is no
+// usable cache does the bootstrap fail. Errors are worded in Chinese because
+// they surface verbatim in the install overlay.
+const XINYUAN_RAW_BASE = 'https://raw.githubusercontent.com/xinyuan-ai/xinyuan'
+const XINYUAN_REPO_URL = 'https://github.com/xinyuan-ai/xinyuan.git'
+
+const DOWNLOAD_MAX_ATTEMPTS = 3
+const DOWNLOAD_TIMEOUT_MS = 20_000
+const DOWNLOAD_RETRY_DELAYS_MS = [2_000, 5_000]
+const DOWNLOAD_MAX_REDIRECTS = 1
+const CACHED_SCRIPT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
+
+const RETRYABLE_NETWORK_CODES = new Set([
+  'ECONNRESET',
+  'ETIMEDOUT',
+  'ENOTFOUND',
+  'ECONNREFUSED',
+  'EAI_AGAIN',
+  'ECONNABORTED',
+  'EPIPE'
+])
+
+function isRetryableDownloadError(err) {
+  if (err && typeof err.statusCode === 'number') {
+    return err.statusCode === 429 || err.statusCode >= 500
+  }
+
+  return !!err && typeof err.code === 'string' && RETRYABLE_NETWORK_CODES.has(err.code)
+}
+
+function downloadErrorMessage(err, url) {
   const scriptName = installScriptName()
-  const url = `https://raw.githubusercontent.com/NousResearch/hermes-agent/${ref}/scripts/${scriptName}`
+
+  if (err && typeof err.statusCode === 'number') {
+    if (err.statusCode === 404) {
+      return `无法下载安装脚本：HTTP 404（地址 ${url} 不存在，可能是构建记录的提交号有误）`
+    }
+
+    return `无法下载安装脚本：HTTP ${err.statusCode}（地址 ${url}）`
+  }
+
+  const code = err && err.code ? String(err.code) : ''
+  const detail =
+    code === 'ECONNRESET'
+      ? '网络连接被重置'
+      : code === 'ETIMEDOUT'
+        ? '连接超时'
+        : code === 'ENOTFOUND'
+          ? '无法解析域名'
+          : code === 'ECONNREFUSED'
+            ? '连接被拒绝'
+            : code
+              ? `网络错误（${code}）`
+              : '网络错误'
+
+  return `无法下载安装脚本 ${scriptName}：${detail}。请检查网络或代理设置后重试。`
+}
+
+// One download attempt: follows at most one redirect, writes atomically via
+// a .tmp file, and rejects with an error carrying `.statusCode` (HTTP) or
+// `.code` (network) so the caller can decide whether to retry.
+function downloadOnce(url, destPath, redirectsFollowed = 0) {
+  const scriptName = installScriptName()
 
   return new Promise((resolve, reject) => {
     fs.mkdirSync(path.dirname(destPath), { recursive: true })
     const tmpPath = destPath + '.tmp'
     const out = fs.createWriteStream(tmpPath)
-    https
-      .get(url, res => {
-        if (res.statusCode === 301 || res.statusCode === 302) {
-          // GitHub raw shouldn't redirect for a SHA URL, but follow once
-          // defensively.
-          out.close()
-          fs.unlinkSync(tmpPath)
-          https
-            .get(res.headers.location, res2 => {
-              if (res2.statusCode !== 200) {
-                reject(
-                  new Error(
-                    `Failed to download ${scriptName}: HTTP ${res2.statusCode} from redirect ${res.headers.location}`
-                  )
-                )
+    const cleanupTmp = () => {
+      try {
+        fs.unlinkSync(tmpPath)
+      } catch {
+        void 0
+      }
+    }
 
-                return
-              }
+    const req = https.get(url, { timeout: DOWNLOAD_TIMEOUT_MS }, res => {
+      if (res.statusCode === 301 || res.statusCode === 302) {
+        const location = res.headers.location
+        out.close()
+        cleanupTmp()
 
-              const out2 = fs.createWriteStream(tmpPath)
-              res2.pipe(out2)
-              out2.on('finish', () => {
-                out2.close()
-                fs.renameSync(tmpPath, destPath)
-                resolve(destPath)
-              })
-              out2.on('error', reject)
-            })
-            .on('error', reject)
+        if (!location) {
+          reject(new Error(`Failed to download ${scriptName}: redirect without location from ${url}`))
 
           return
         }
 
-        if (res.statusCode !== 200) {
-          out.close()
-
-          try {
-            fs.unlinkSync(tmpPath)
-          } catch {
-            void 0
-          }
-
-          reject(new Error(`Failed to download ${scriptName}: HTTP ${res.statusCode} from ${url}`))
+        if (redirectsFollowed >= DOWNLOAD_MAX_REDIRECTS) {
+          reject(new Error(`Failed to download ${scriptName}: too many redirects from ${url}`))
 
           return
         }
 
-        res.pipe(out)
-        out.on('finish', () => {
-          out.close()
-          fs.renameSync(tmpPath, destPath)
-          resolve(destPath)
-        })
-        out.on('error', err => {
-          try {
-            fs.unlinkSync(tmpPath)
-          } catch {
-            void 0
-          }
+        // GitHub raw shouldn't redirect for a SHA URL, but follow once
+        // defensively.
+        downloadOnce(location, destPath, redirectsFollowed + 1).then(resolve, reject)
 
-          reject(err)
-        })
+        return
+      }
+
+      if (res.statusCode !== 200) {
+        out.close()
+        cleanupTmp()
+        const err = new Error(`Failed to download ${scriptName}: HTTP ${res.statusCode} from ${url}`)
+        Object.assign(err, { statusCode: res.statusCode })
+        reject(err)
+
+        return
+      }
+
+      res.pipe(out)
+      out.on('finish', () => {
+        out.close()
+        fs.renameSync(tmpPath, destPath)
+        resolve(destPath)
       })
-      .on('error', err => {
-        try {
-          fs.unlinkSync(tmpPath)
-        } catch {
-          void 0
-        }
-
+      out.on('error', err => {
+        cleanupTmp()
         reject(err)
       })
+    })
+
+    req.on('timeout', () => {
+      const err = new Error(
+        `Failed to download ${scriptName}: timed out after ${DOWNLOAD_TIMEOUT_MS}ms from ${url}`
+      )
+      Object.assign(err, { code: 'ETIMEDOUT' })
+      req.destroy(err)
+    })
+    req.on('error', err => {
+      cleanupTmp()
+      reject(err)
+    })
   })
+}
+
+async function downloadInstallScript(ref, destPath) {
+  // Fetch from the fork's GitHub raw at the install ref: the packaged SHA for
+  // a fresh install, the branch for an existing checkout or a non-git
+  // fallback stamp (never the all-zero placeholder, which is not a real
+  // GitHub commit).
+  const url = `${XINYUAN_RAW_BASE}/${ref}/scripts/${installScriptName()}`
+
+  let lastErr
+
+  for (let attempt = 1; attempt <= DOWNLOAD_MAX_ATTEMPTS; attempt++) {
+    try {
+      return await downloadOnce(url, destPath)
+    } catch (err) {
+      lastErr = err
+
+      // 404/400 mean the address itself is wrong; retrying cannot help.
+      if (!isRetryableDownloadError(err) || attempt === DOWNLOAD_MAX_ATTEMPTS) {
+        break
+      }
+
+      await new Promise(resolve =>
+        setTimeout(resolve, DOWNLOAD_RETRY_DELAYS_MS[attempt - 1] ?? DOWNLOAD_RETRY_DELAYS_MS.at(-1))
+      )
+    }
+  }
+
+  throw new Error(downloadErrorMessage(lastErr, url))
+}
+
+// The bootstrap cache holds this run's download target, not an installed
+// checkout: a fresh cached copy is safe to reuse when the network fails.
+// (The fail-closed rule still holds for scripts inside an installed
+// checkout — those are never executed from cache.)
+function readFreshCachedScript(cachedPath) {
+  try {
+    const stat = fs.statSync(cachedPath)
+
+    if (!stat.isFile() || stat.size === 0) {
+      return null
+    }
+
+    if (Date.now() - stat.mtimeMs > CACHED_SCRIPT_MAX_AGE_MS) {
+      return null
+    }
+
+    return cachedPath
+  } catch {
+    return null
+  }
 }
 
 async function resolveInstallScript({
@@ -316,12 +434,14 @@ async function resolveInstallScript({
   hermesHome,
   emit,
   pinCommit = true,
+  packagedRepoRoots = [],
   _download = downloadInstallScript
 }) {
-  // 1. Dev shortcut: prefer a local checkout's installer so we can iterate
-  //    without pushing. SOURCE_REPO_ROOT comes from main.ts (path.resolve
-  //    of APP_ROOT/../..).
-  const localScript = resolveLocalInstallScript(sourceRepoRoot)
+  // 1. Local shortcut: prefer a bundled install script so a packaged build
+  //    never has to reach the network for its own installer. SOURCE_REPO_ROOT
+  //    covers dev; packagedRepoRoots covers the packaged layout (the
+  //    repository tree shipped under <package>/backend).
+  const localScript = resolveLocalInstallScript(sourceRepoRoot, packagedRepoRoots)
 
   if (localScript) {
     emit({ type: 'log', line: `[bootstrap] using local ${installScriptName()} at ${localScript}` })
@@ -336,8 +456,8 @@ async function resolveInstallScript({
 
   if (!installRef) {
     throw new Error(
-      `Cannot resolve ${installScriptName()}: no SOURCE_REPO_ROOT and no install stamp. ` +
-        'This packaged build was produced without a valid build-time stamp.'
+      `无法找到安装脚本：没有本地仓库路径，也没有有效的构建记录。` +
+        '这个安装包是在构建时没有有效记录的情况下生成的，请重新下载安装包后重试。'
     )
   }
 
@@ -354,7 +474,26 @@ async function resolveInstallScript({
       (installRef.pinned ? '' : ' (unpinned branch)')
   })
 
-  await _download(installRef.ref, cached)
+  try {
+    await _download(installRef.ref, cached)
+  } catch (err) {
+    // A fresh cached copy is this run's download target, so it is safe to
+    // reuse when the network fails — but a script inside an installed
+    // checkout is never executed from cache (fail-closed).
+    const fallback = readFreshCachedScript(cached)
+
+    if (fallback) {
+      emit({
+        type: 'log',
+        line: `[bootstrap] download failed (${err.message}); using cached ${installScriptName()} from ${cached}`
+      })
+
+      return { path: cached, source: 'cached', commit: resolvedCommit, kind: installScriptKind() }
+    }
+
+    throw err
+  }
+
   emit({ type: 'log', line: `[bootstrap] saved to ${cached}` })
 
   return { path: cached, source: 'download', commit: resolvedCommit, kind: installScriptKind() }
@@ -430,7 +569,16 @@ function cleanInstallerLogLine(raw: string): string {
 // when it is new enough), so store dirs already on PATH stay ahead of the
 // login-shell entries shell-path.ts merged in front of them.
 function installerEnv(hermesHome) {
-  const env = { ...process.env, HERMES_HOME: hermesHome || process.env.HERMES_HOME || '' }
+  const env: NodeJS.ProcessEnv = { ...process.env, HERMES_HOME: hermesHome || process.env.HERMES_HOME || '' }
+
+  // Belt and braces for the installer scripts' default clone source: point
+  // install.ps1/install.sh at the fork's repository (they keep their own
+  // HERMES_REPO_URL default too). An explicitly set value still wins so a
+  // mirror can be used.
+  if (!env.HERMES_REPO_URL) {
+    env.HERMES_REPO_URL = XINYUAN_REPO_URL
+  }
+
   const key = pathEnvKey(env)
 
   env[key] = storeFirstPath(env[key] || '', { currentEnv: env })
@@ -858,6 +1006,7 @@ async function runBootstrap(opts) {
     installStamp,
     activeRoot,
     sourceRepoRoot,
+    packagedRepoRoots, // packaged-layout roots holding the bundled repo tree (<package>/backend)
     hermesHome,
     logRoot,
     onEvent,
@@ -925,7 +1074,14 @@ async function runBootstrap(opts) {
     }
 
     // 1. Resolve the platform installer.
-    const scriptInfo = await resolveInstallScript({ installStamp, sourceRepoRoot, hermesHome, emit, pinCommit })
+    const scriptInfo = await resolveInstallScript({
+      installStamp,
+      sourceRepoRoot,
+      packagedRepoRoots,
+      hermesHome,
+      emit,
+      pinCommit
+    })
     abortSignal?.throwIfAborted()
 
     const installerKind = scriptInfo.kind || 'powershell'

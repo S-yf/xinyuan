@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Assemble Xinyuan portable package on Windows (run on GitHub runner).
 
-Run from repo root: python scripts/assemble_portable.py --version 0.23.4
+Run from repo root: python scripts/assemble_portable.py --version 0.23.5
 Inputs: electron-builder output under release/win-unpacked (or
 apps/desktop/release/win-unpacked), repo tree as backend/, CPython 3.14.8
 embeddable zip downloaded from python.org.
@@ -22,7 +22,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = "0.23.4"
+VERSION = "0.23.5"
 
 
 def sha256_of(path):
@@ -41,7 +41,7 @@ def copy_tree(src, dst, ignore=None):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--version", default="0.23.4")
+    parser.add_argument("--version", default="0.23.5")
     args = parser.parse_args()
     version = args.version
     out_dir = ROOT / "Xinyuan-Portable-Build"

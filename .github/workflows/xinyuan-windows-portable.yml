@@ -1,4 +1,4 @@
-name: Xinyuan Windows Portable (v0.23.4)
+name: Xinyuan Windows Portable (v0.23.5)
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ on:
   # branch). A push to this branch triggers the run instead, so main stays
   # untouched until the build is verified.
   push:
-    branches: [sync-0.23.4]
+    branches: [sync-0.23.5]
 
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
       - name: Checkout sync branch
         uses: actions/checkout@v4
         with:
-          ref: sync-0.23.4
+          ref: sync-0.23.5
 
       - name: Set up Node 26
         uses: actions/setup-node@v4
@@ -73,9 +73,18 @@ jobs:
           pnpm --filter ./apps/desktop exec tsc -p tsconfig.electron.json --noEmit
           pnpm --filter ./apps/desktop exec tsc --ignoreConfig --allowJs --checkJs --noEmit --skipLibCheck --module nodenext --moduleResolution nodenext --target es2022 electron-builder.config.cjs
 
-      - name: Verify no-review (61 assertions)
+      # Focused electron tests for this release's bootstrap + failure-copy
+      # changes (bundled script resolution, download retry + cache fallback,
+      # Chinese failure copy). Pure node tests; the electron project's
+      # globalSetup returns immediately on Windows. The full vitest suite
+      # stays upstream CI's job; this workflow runs only the files touched.
+      - name: Electron bootstrap tests
         shell: bash
-        run: python verify_no_review234.py
+        run: pnpm --filter ./apps/desktop exec vitest run --project electron electron/bootstrap-runner.test.ts electron/bootstrap-failure-copy.test.ts
+
+      - name: Verify no-review (67 assertions)
+        shell: bash
+        run: python verify_no_review235.py
 
       - name: Build desktop
         shell: bash
@@ -123,21 +132,21 @@ jobs:
 
       - name: Assemble portable package
         shell: bash
-        run: python scripts/assemble_portable.py --version 0.23.4
+        run: python scripts/assemble_portable.py --version 0.23.5
 
       - name: Check portable package
         shell: bash
         run: |
-          python -c "import zipfile; z=zipfile.ZipFile('Xinyuan-Portable-0.23.4.zip'); print('entries:', len(z.namelist())); print('bad:', z.testzip())"
-          sha256sum Xinyuan-Portable-0.23.4.zip
+          python -c "import zipfile; z=zipfile.ZipFile('Xinyuan-Portable-0.23.5.zip'); print('entries:', len(z.namelist())); print('bad:', z.testzip())"
+          sha256sum Xinyuan-Portable-0.23.5.zip
           cat SHA256SUMS.txt
 
       - name: Upload portable package
         uses: actions/upload-artifact@v4
         with:
-          name: Xinyuan-Portable-0.23.4
+          name: Xinyuan-Portable-0.23.5
           path: |
-            Xinyuan-Portable-0.23.4.zip
+            Xinyuan-Portable-0.23.5.zip
             SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30

@@ -2529,6 +2529,20 @@ export const en: Translations = {
   },
 
   messaging: {
+    catalog: {
+      sectionTitle: 'Available to install',
+      badges: { official: 'Official', verified: 'Verified' },
+      notInstalled: 'Not installed',
+      intro: (name: string) => `${name} is a plugin from the Hermes catalog. Install turns it on, then you can enter its credentials here.`,
+      disclosure: 'Disclosure:',
+      install: 'Install',
+      installing: 'Installing…',
+      installed: (name: string) => `${name} installed`,
+      installedDetail: 'Enter its credentials to connect it.',
+      installFailed: (name: string) => `Could not install ${name}`,
+      lazyOff: 'Automatic plugin installs are off (security.allow_lazy_installs), so Hermes does not install it from here.',
+      runCommand: 'Install it from a terminal:',
+    },
     search: 'Search messaging...',
     statusFilter: {
       all: 'All',
@@ -3911,22 +3925,26 @@ export const en: Translations = {
     retryAfterRun: 'I’ve run it -- retry',
     setupChoiceTitle: 'Set up Xinyuan Desktop',
     setupChoiceDesc:
-      'Connect this app to a Xinyuan gateway you already run, or install Xinyuan locally on this computer.',
-    setupChoiceDescLocal: 'Install Xinyuan on this computer, or connect to a Xinyuan gateway you already run.',
-    connectExistingTitle: 'Connect to existing Xinyuan',
-    connectExistingShort: 'Connect existing',
-    connectExistingDesc: 'Use a remote backend with a session token or browser sign-in. No local install will start.',
+      'Install Xinyuan locally on this computer, or connect to a Xinyuan gateway already running on another computer.',
+    setupChoiceDescLocal:
+      'Install Xinyuan on this computer, or connect to a Xinyuan gateway already running on another computer.',
+    connectExistingTitle: 'Connect to Xinyuan on another computer',
+    connectExistingShort: 'Connect to another computer',
+    connectExistingDesc:
+      'Connect to a Xinyuan gateway already running on another computer, using a session token or browser sign-in. Nothing is installed on this computer.',
     installLocalTitle: 'Install Xinyuan locally',
     installLocalDesc: 'Download Xinyuan, create its Python environment, and run the backend on this computer.',
     useLocalTitle: 'Use Xinyuan on this computer',
     useLocalDesc: 'A Xinyuan runtime is already installed here — start it with one click. Nothing downloads.',
     bundledLocalDesc: 'Use the Xinyuan runtime included with this app — the bundled backend is the local install.',
     localStartUnavailable: 'Local installation could not start. Restart Xinyuan Desktop and try again.',
-    remoteSetupTitle: 'Connect to existing Xinyuan',
-    remoteSetupDesc: 'Enter your gateway URL. Xinyuan Desktop will detect whether it needs a token or browser sign-in.',
+    remoteSetupTitle: 'Connect to Xinyuan on another computer',
+    remoteSetupDesc:
+      'Enter the address of the Xinyuan gateway on the other computer. Xinyuan Desktop will detect whether it needs a token or browser sign-in.',
     remoteUrlTitle: 'Gateway URL',
-    remoteUrlDesc: 'Use the base URL of the Xinyuan gateway, including https:// when remote.',
-    remoteUrlPlaceholder: 'https://gateway.example.com/hermes',
+    remoteUrlDesc:
+      'The address of the Xinyuan gateway on the other computer, e.g. http://192.168.1.10:9119. Do not enter this computer’s address.',
+    remoteUrlPlaceholder: 'http://192.168.1.10:9119',
     probing: 'Detecting gateway authentication...',
     probeError:
       "Xinyuan can't reach that address. Check the URL and that the other computer is running Xinyuan — sign-in options appear once it answers.",
@@ -4146,6 +4164,8 @@ export const en: Translations = {
       messagingPlatforms: 'Messaging platforms'
     },
     approvalMode: {
+      perProfile: 'Per profile',
+      perProfileDescription: 'Approval modes are set per profile. Open a bot or profile to change its mode.',
       title: 'Approval mode',
       ariaLabel: mode => `Approval mode: ${mode}`,
       manual: 'Manual',
