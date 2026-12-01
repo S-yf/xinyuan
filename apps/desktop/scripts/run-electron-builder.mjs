@@ -18,7 +18,7 @@ const architectures = ['--x64', '--arm64', '--ia32', '--armv7l', '--universal']
 // electron-builder's asar/blockmap pass outgrows the default V8 heap. Set here,
 // not via a cross-env prefix on the `builder` script: cross-env strips `'` from
 // forwarded arguments (#103010) and needs its bin installed (#110121).
-const HEAP_FLAG = '--max-old-space-size=16384'
+const HEAP_FLAG = '--max-old-space-size=65536'
 
 /**
  * Inherited NODE_OPTIONS stay byte-identical (quoted preload paths survive); the

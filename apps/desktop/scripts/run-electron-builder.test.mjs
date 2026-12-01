@@ -95,7 +95,7 @@ test('source builds hand every child the builder heap without rewriting inherite
   const spawn = (_node, args, options) => { calls.push({ args, options }); return { status: 0 } }
   assert.equal(runElectronBuilder(['--dir'], { spawn }), 0)
   assert.ok(calls.length >= 2)
-  const heap = /--max-old-space-size=16384$/
+  const heap = /--max-old-space-size=65536$/
   for (const { options } of calls) assert.match(options.env.NODE_OPTIONS, heap)
   assert.match(builderNodeOptions(''), heap)
   assert.match(builderNodeOptions('--max-old-space-size=4096'), heap)
