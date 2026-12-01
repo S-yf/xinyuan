@@ -42,7 +42,10 @@ jobs:
 
       - name: Install JS dependencies
         shell: bash
-        run: pnpm install --trust-lockfile
+        # Desktop-only install (repo's install:desktop): the full-workspace
+        # install puts ~1,213 packages in the pnpm store and electron-builder's
+        # pnpm scan OOMs even at 64GB; the desktop prod closure is ~234.
+        run: pnpm install --trust-lockfile --filter hermes...
 
       # Root package.json has no typecheck/build/builder scripts; they live
       # in apps/desktop (package name "hermes"). Run 45881774571 failed with
