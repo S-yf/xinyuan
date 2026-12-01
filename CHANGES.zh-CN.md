@@ -1078,3 +1078,37 @@ builder 步检测结果：`resolvedPackageManager=npm`（直接 node 调用、�
 发布：分支 `sync-0.23.5` 合并进 main（提交 `02b3cd5a`），打 tag `v0.23.5-xinyuan.1`，Release：https://github.com/xinyuan-ai/xinyuan/releases/tag/v0.23.5-xinyuan.1（附件 zip + `SHA256SUMS.txt`）；README 改为三版本下载表（v0.23.5 最新 + v0.23.4 + v0.23.0，旧链接与文件名原样保留）。旧版 v0.23.4-xinyuan.1 与 v0.23.0-xinyuan.1 未动。
 
 已知遗留（不影响使用，下轮处理）：包内 `app.asar` 里的 `package.json` 的 `repository` 字段仍指向上游地址（electron-builder 原样复制桌面 `package.json` 的元数据），无任何运行时下载走这条地址；`redact_for_egress` 强制脱敏（E1）与子代理 `desktop_project` 禁用（C1）按本节 16.2 的决定保留原样，需用户定夺后再动。
+
+## 17. 遥测全关，重新打包发 v0.23.5-xinyuan.2（2026-12-02）
+
+用户定夺（2026-12-01）：遥测全关掉，重新打包发 v0.23.5-xinyuan.2；脱敏保留、C1 子代理 `desktop_project` 限制留着不动。
+
+### 17.1 审计与移除范围
+
+审计文档 `TELEMETRY-audit-backend.md` / `TELEMETRY-audit-desktop.md`（在 `xinyuan-sync` 工作区，不进包）。移除内容：用量统计、诊断上报、错误/崩溃上报、共享指标中继（硬关闭，`enabled() == False`）、OTLP 导出、cua-driver 的 PostHog 上报、关联请求头、安装运行遥测、桌面端遥测同意 UI 与诊断入口；后端 5 个模块 + 桌面端 15 个模块 + 8 个 i18n 文件删除，`telemetry` / `monitoring` / `cua_telemetry` 配置段删除。脱敏（`redact_for_egress`，出站前 scrub 密钥密码）保留；C1 保留。
+
+验证脚本 `verify_no_telemetry.py`（仓库根目录，不进包）：本地 150 通过、0 失败、1 跳过（运行时 relay `enabled()` 检查因本机缺 `ruamel` 模块而跳过）。
+
+移除时顺带修了两处真故障（验证器报出）：`hermes debug` CLI 已死（`hermes_cli/main.py` 转发到已删的 `run_debug`），恢复为纯本地路由（仅 `share` → `run_debug_share`，否则打印用法，无 delete、无 paste 上传）；`collect_share_bundle` 被删但 `run_debug_share` 与 `/debug local` 还在调用/导入，按 HEAD 原样恢复（纯本地收集 dump + 日志快照 + 脱敏报告，上传代码仍删）。另删了 `hermes_cli/web_server.py` 与 `gateway/run_startup.py` 里对已删共享指标模块的 `record_process_ready` 死调用（本已因硬关而惰性）。
+
+### 17.2 构建失败与修复
+
+第一次 run [46770209878](https://github.com/xinyuan-ai/xinyuan/actions/runs/46770209878) 在 Typecheck 步失败（3 个错）：测试文件 `maintenance.test.tsx` 还在 import 并调用已删的 `runDebugShare`（Debug Share 上传流程本身就是遥测）、`notifications.tsx:139` 还在调已删的 `noteUserDismissed`。验证器跳过 `*.test.*` 文件，所以本地 150/0/1 全绿、tsc 却挂。
+
+修法（提交 `c062a299`）：删掉测试文件里的 debug-share 用例整块（import、mock、3 个测试；面板已无 Debug share 按钮）与通知组件 clear-all 里的遥测调用（`clearNotifications` + `dismissNotification` 已做实际清除）；不恢复上传功能。本地三条 tsc（渲染器、主进程、打包配置）重跑全过，`verify_no_telemetry.py` 仍 150/0/1，`verify_no_review235.py` 51/0/16。
+
+### 17.3 打包与发布
+
+第二次 run [46772193651](https://github.com/xinyuan-ai/xinyuan/actions/runs/46772193651)（head `c062a299`）全绿，job 23:42:04–23:45:29 UTC（约 3 分半），17 个主步骤全部 success：Typecheck、Electron bootstrap tests、Verify no telemetry、Verify no-review、Build desktop、Place Electron、Prepare Electron runtime、Electron builder（直接 node 调用，`resolvedPackageManager=npm`，无 `"searching for node modules"` 阶段）、Assemble、Check、Upload。
+
+CI 上的遥测验证：**151 通过、0 失败、0 跳过**——workflow 先装 `ruamel.yaml` 再跑验证器，本地跳过的运行时 relay 检查在 CI 上真正执行并通过（比本地多 1 项）。Verify no-review 在 CI 上 62/0/5（5 个跳过是该脚本运行时探针自身的缺参/缺模块问题，与遥测无关）。
+
+便携包：`Xinyuan-Portable-0.23.5.zip`，671,359,350 字节、37,048 个文件，SHA256 `6b04e81580863ac8a1c5ff450b4d250031f1ea69db21d857428bda824e3595d9`（与 `SHA256SUMS.txt` 一致，`sha256sum -c` 通过）。
+
+本地静态校验（不执行包内代码）：解压 CRC 全过；`Start-Xinyuan.bat` 纯 ASCII；backend 无 `.git`；`data/config.yaml` 的 `_config_version` 为 54、与 v0.23.5-xinyuan.1 包的种子配置逐字节相同，12 项去审查默认值就位；包内 `backend/hermes_cli/config_defaults.py` 与源码树逐字节相同；包内配置默认值里无任何生效的遥测配置（仅剩 4 处注释，说明对应段已被删除）；`runDebugShare` / `noteUserDismissed` / `record_process_ready` 在包内配置里 0 出现。
+
+发布：打 tag `v0.23.5-xinyuan.2`（指向构建提交 `c062a299`，tag 对象 `bae314da`），Release：https://github.com/xinyuan-ai/xinyuan/releases/tag/v0.23.5-xinyuan.2（附件 zip + `SHA256SUMS.txt`）；README 改为四版本下载表（v0.23.5-xinyuan.2 最新 + v0.23.5-xinyuan.1 + v0.23.4 + v0.23.0，旧链接与文件名原样保留）。旧版 v0.23.5-xinyuan.1、v0.23.4-xinyuan.1、v0.23.0-xinyuan.1 未动。
+
+注意：本次未合并进 main——tag 与 Release 直接建在 `telemetry-off` 分支的构建提交上，本节与 README 的更新也随 `telemetry-off` 分支提交；main 的下载表仍列 v0.23.5-xinyuan.1 为最新，待合并后再同步。
+
+已知遗留（不影响使用，下轮处理）：包内 `app.asar` 里的 `package.json` 的 `repository` 字段仍指向上游地址（16.6 已记）；v3/v4 shared-metrics JSON schema 里仍定义 `update_run_counter`（验证器只扫 `.py`/`.ts`/`.tsx`，不算失败）。
