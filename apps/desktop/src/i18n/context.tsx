@@ -160,17 +160,44 @@ export function I18nProvider({
     let retryCount = 0
 
     // The desktop races its own backend at startup: the renderer mounts before
-    // the backend is ready, so the first /api/config call can time out. We keep
-    // the established permanent-failure contract — a rejected config load
-    // settles on English so the UI stays usable — but bounded retries recover
-    // transient startup failures, applying the persisted display.language once
-    // the backend comes up.
+    // the backend is ready, so the first /api/config call can time out. A
+    // rejected config load must NOT settle on English — on a first install
+    // the backend is still being installed, so the config call fails for
+    // minutes and the whole install overlay would paint in English. Instead
+    // the OS locale is probed up front (it needs no backend) and applied
+    // immediately; a saved display.language, once the backend answers, still
+    // wins, and only when even the OS locale is unavailable do we fall back
+    // to DEFAULT_LOCALE. Bounded retries recover transient startup failures.
     const MAX_LOCALE_RETRIES = 10
     const LOCALE_RETRY_DELAY_MS = 3_000
+
+    let savedLocaleApplied = false
 
     const loadLocale = () => {
       setIsLoadingConfig(true)
       setConfigLoadError(null)
+
+      // Probe the OS language first: it answers before the backend exists,
+      // so the install overlay renders in the user's language while the
+      // backend is still being installed. Never persisted — a saved choice
+      // (once the backend answers) still takes precedence, and OS language
+      // changes apply on the next boot until the user picks one explicitly.
+      const probeOsLocale = (async () => {
+        let osLocale: string | null = null
+
+        try {
+          const profile = await window.hermesDesktop?.getMachineProfile?.()
+          osLocale = profile?.locale ?? null
+        } catch {
+          osLocale = null
+        }
+
+        if (!cancelled && !userLocaleRef.current && !savedLocaleApplied && osLocale) {
+          setLocaleState(resolveInitialLocale(requestedRef.current, osLocale))
+        }
+
+        return osLocale
+      })()
 
       return configClient
         .getConfig()
@@ -188,6 +215,7 @@ export function I18nProvider({
 
           // A saved choice needs no machine probe and always takes precedence.
           if (isSupportedLocaleValue(saved)) {
+            savedLocaleApplied = true
             setLocaleState(normalizeLocale(saved))
 
             return
@@ -208,7 +236,16 @@ export function I18nProvider({
           }
 
           setConfigLoadError(toError(error))
-          setLocaleState(DEFAULT_LOCALE)
+
+          // The backend is not up yet; keep the OS language probed above
+          // instead of resetting to English. Only fall back to English when
+          // the OS locale could not be determined at all (and no saved
+          // language was ever applied).
+          void probeOsLocale.then(probed => {
+            if (!cancelled && !userLocaleRef.current && !savedLocaleApplied && !probed) {
+              setLocaleState(DEFAULT_LOCALE)
+            }
+          })
 
           if (retryCount < MAX_LOCALE_RETRIES) {
             retryCount += 1

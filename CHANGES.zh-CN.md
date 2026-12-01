@@ -7,6 +7,7 @@
 - 上游基线（v0.21.7，本文第 13 节）：上游 `main` 提交 `3569e846`（2026-10-12），窗口内约 1,737 个提交
 - 上游基线（v0.23.0，本文第 14 节）：上游 `main` 提交 `90d6b98f`（2026-11-06）
 - 上游基线（v0.23.4，本文第 15 节）：上游正式版 `v0.23.4`，提交 `8fc03744`（2026-11-24）
+- 上游基线（v0.23.5，本文第 16 节）：上游正式版 `v0.23.5`，提交 `a428f534`（2026-11-28）
 - 上游协议：MIT，Copyright (c) 2025 Nous Research（`LICENSE` 未做任何修改）
 
 > **版本号是怎么定的**：上一版取的是上游桌面端 `apps/desktop/package.json` 里的版本号（当时为
@@ -989,3 +990,81 @@ computer-use / execute_code 审批、斜杠命令确认、审批通道 fail-clos
 - tag `v0.23.4-xinyuan.1`（合并提交 `56fd14c8`），Release 已发，附件 `Xinyuan-Portable-0.23.4.zip` + `SHA256SUMS.txt`。
 - 旧版 `v0.23.0-xinyuan.1` 的 tag、Release 与附件原样保留，README 列出两个版本。
 - 打包：GitHub Actions，Blacksmith 32 核 Windows（`blacksmith-32vcpu-windows-2025`），us-west。
+
+---
+
+## 16. 合并上游 v0.23.5 + 首启安装修复 + 汉化（2026-12-01）
+
+### 16.1 合并范围与上游出处
+
+| 项 | 值 |
+| --- | --- |
+| 上游基线 | 正式版 `v0.23.5`，提交 `a428f534`（2026-11-28） |
+| 上一基线 | 上游正式版 `v0.23.4`，提交 `8fc03744`（2026-11-24） |
+| 合并分支 | `sync-0.23.5` → `main` |
+| 上游改动规模 | `v0.23.4 → v0.23.5` 相隔 1,277 个提交；`git diff` 1,146 个文件（+57,989/−5,346 行） |
+| fork 改动 | 1,767 个文件：PRESERVED 1,544、LOST 12（9 个真改动 + 3 个 CRLF-only）、MERGED 175、DELETED 36 |
+| 唯一冲突 | `plugins/model-providers/solstice/__init__.py`（上游删了整个 solstice 目录，fork 改动仅 1 行品牌注释）——跟随上游删除 |
+| 去审查复核 | 22 个源码短路点 22/22 通过；去审查验证扩到 67 断言（61 旧 + 6 新，见 16.2） |
+| 配置 | `_config_version` 54 未变；12 项去审查默认值就位；上游新增 `program_resume`（OSC 7577 TUI resume，默认 True，与审查无关，不改） |
+
+重应用方法与 v0.23.4 相同：合成上游提交（S234 `81c5d374`、S235 `fa1b8a03`，树 SHA 与上游提交树逐个对上）→ `git merge-tree -X theirs` → 按分类清单重应用 fork 改动。18 个 FAIL 均为纯品牌改动，已逐个用该文件自身的品牌规则解决；随后查出 11 行过度替换（fork 在 HEAD 里刻意保留 Hermes 的行被重命名改掉）并全部恢复。
+
+### 16.2 本轮去审查审计（核心）
+
+用户明确要求：本次同步的最高优先级是去除所有安全审核，不能只重应用 v0.23.4 的 22 个点。合并后全仓审计上游新增的审查入口，结果：
+
+| 点 | 位置 | 判定与处理 |
+| --- | --- | --- |
+| N1（新增） | `agent/memory_manager.py:140` 新函数 `_without_provider_invisible_display_data`：记忆供应商出站前无条件剥离 transcript 行 `display_metadata` 里的 `display_text` 与 `plugin_card` | **已短路**：函数内 import 之后首条 `return without_withheld_prompts(messages)`，只去掉新增剥离层，保留 v0.23.4 已有的 withheld-prompt 扣留；两处调用点共用此函数，一处即全覆盖。验证：`verify_no_review235.py` 新增 AST 断言（首条 return 即该调用）+ 运行时断言（`display_text` 原样保留）。注意：上游新测试 `tests/agent/test_memory_provider_egress.py` 钉死了该行为，短路后它会失败；fork 的 workflow 不跑全量 pytest，不影响打包 CI。 |
+| N2（新增但已被覆盖） | `tools/file_tools.py` 新增 `_denied_or_directory_listing`（:643）及 search 匹配行检查（:1235） | **无需新短路**：调的都是已被短路为 `return None` 的 `get_read_block_error`。验证：新增 3 条断言——`_denied_or_directory_listing` 内调用 `get_read_block_error`、全文件该函数调用点恰好 6 处（import + 5 处）、运行时普通文件不被拒绝。 |
+| C1（存疑） | `tools/delegate_tool_toolsets.py:21` 新增 `"desktop_project"` 进委派禁用工具集 | **保留不动**：这是子代理工具面限制而非内容审查，且 fork 在 v0.23.4 未动过同集合的其余 5 项；单拿掉一项不合逻辑。它只影响子代理换工作目录，不影响主会话的去审查行为。**待用户定夺**，如用户要求去除再补短路与断言。 |
+| E1（既有缺口，非新增） | `agent/redact.py::redact_for_egress` 用 `force=True` 绕过 `_redact_enabled`；`memory_manager._scrub` 的 docstring 明说关了 `security.redact_secrets` 也照常 scrub | **不动**：v0.23.4 已存在、v0.23.5 未变，是 v0.23.4 已接受的既有行为；补短路会牵连聊天/A2A/telemetry 出站脱敏与多处上游测试，属安全取舍，**需用户明确点头**才动。 |
+| 配置默认值 | `config_defaults.py` 只多了一个无关 key `program_resume` | 12 项旧安全默认值与 `_config_version` 54 均未动；`program_resume` 已在验证脚本里登记为已知新键。 |
+
+验证脚本 `verify_no_review235.py` = 61 项旧断言原样保留 + 6 项新增（N1 AST、N1 运行时、N2-1、N2-2 运行时、N2-3、program_resume 登记），共 67 项。审计建议的 C1、E1 断言仅在对应短路被执行时才加，本次未执行，故未加。
+
+### 16.3 首启安装失败修复（用户在 Windows 上实测报错）
+
+现象：v0.23.4 新包首启即报 `Installation failed / read ECONNRESET`。
+
+根因（两层断链）：
+
+1. `apps/desktop/electron/bootstrap-runner.ts:232` 写死从上游 raw 下载 `install.ps1`：pinned commit 是我们自己的构建提交（`9edab7d16b82…`），上游仓库根本没有这个提交，即使网络通也会 404；且 `raw.githubusercontent.com` 在国内经常被重置连接（ECONNRESET）。下载零重试、无超时，错误原样抛给界面。
+2. 即使下载成功，`install.ps1:79` 默认还要从 `NousResearch/hermes-agent.git` 克隆，同样走不通。
+
+修法：
+
+- **本地脚本优先**：`resolveLocalInstallScript` 增加 `extraRoots` 参数；`main.ts` 在调用 `runBootstrap` 时传入 `packagedRepoRoots`——`HERMES_DESKTOP_HERMES_ROOT`（`Start-Xinyuan.bat` 已设为 `<包>/backend`）优先，否则由 `process.resourcesPath` 推出 `<包>/backend`（双击 `app/Xinyuan.exe` 不走 .bat 时也找得到）。便携包里 `backend/` 就是仓库树，含 `scripts/install.ps1`，首启不再需要联网下载安装器。
+- **下载改走自己仓库**：下载地址改为 `raw.githubusercontent.com/xinyuan-ai/xinyuan/<ref>/scripts/<installer>`（ref 保持构建记录，不用 tag——tag 在构建时还不存在）。
+- **重试**：3 次、间隔 2s/5s 指数退避、每次请求超时 20s；仅对网络类错误与 5xx/429 重试，404/400 不重试。
+- **缓存回落**：下载失败时，7 天内写入的 bootstrap-cache 里的脚本可复用（返回 `source: 'cached'`）；缓存里没有或超过 7 天仍失败关闭（fail-closed 规则不变：已安装 checkout 里的旧脚本永不从缓存执行）。
+- **中文报错**：下载失败与无 stamp 的错误改为中文（`无法下载安装脚本：网络连接被重置…请检查网络或代理设置后重试` / `HTTP 404（地址…不存在…）`）；`bootstrap-failure-copy.ts` 按 OS locale（`app.getLocale()`）出中文文案，阶段名也有中文表；`Details: <原始错误>` 一行保留英文原文（排查依据）。
+- **安装器默认克隆源**：`install.ps1:79` / `install.sh:23` 的默认 `RepoUrl` 改为 `https://github.com/xinyuan-ai/xinyuan.git`（`$env:HERMES_REPO_URL` 覆盖仍有效）；`installerEnv` 也显式设 `HERMES_REPO_URL` 双保险。stable release 查询地址（`install.ps1:965,971` / `install.sh:671-676`）同步改为 fork 的 releases。
+- **origin 白名单刻意未改**：`install.ps1:997` / `install.sh:662` 的 `NousResearch/hermes-agent` 正则保留原样并加了注释。fork 自己的 release tag 是 `vX.Y.Z-xinyuan.N`，不匹配 `STABLE_TAG_RE`（`^vX.Y.Z$`）；若把 fork 当成“官方仓库”，无 -Commit 的全新安装会走到 stable 查询、查不到匹配 tag、返回 `-` 而直接停住。现在的行为是 fork 跟随 main 分支安装，与 v0.23.4 一致。
+- `hermes update` 的 git 路径（`hermes_cli/update_cmd_git.py`）：`_is_fork` / 上游 remote 逻辑复审后**保留**——fork 跟踪上游更新是正确行为，`upstream` 就该指向上游。只改了损坏 checkout 的修复命令（`:506` / `:509` 的 one-liner 改走 fork 的 raw 脚本）；SSH 失败提示里让用户把 origin 指向上游的那句（:567）暂留——要改需把 origin 线程进 `_classify_fetch_failure`，属 CLI 边缘路径，记在此处备查。
+
+### 16.4 汉化
+
+根因不是缺翻译，是语言选择时机不对：`context.tsx` 的 `loadLocale()` 先调后端 `/api/config`，首启时后端还没起来必然失败/超时，失败分支直接锁死英文（重试 10 次 × 3 秒在 30 秒内耗尽，而 bootstrap 要跑几分钟）。中文翻译本身基本齐全。
+
+修法：
+
+- `apps/desktop/src/i18n/context.tsx`：先探 OS 语言（`getMachineProfile`，不依赖后端）并立即应用，首启安装界面直接中文；后端起来后，已保存的 `display.language` 仍优先；只有连 OS 语言都拿不到时才 fallback 到英文。`DEFAULT_LOCALE` 本身不改。
+- 补齐 install 节缺的 2 个 key：`openLogs`（'打开日志'）、`probeErrorDetails`（'详情'）；`probeError` 改写为完整指引（检查地址、对方电脑是否在运行、是否同一网络）。
+- 补齐首启相关中文缺口 33 条：`boot.causes` 6 条、`boot.errors` 6 条（另 `gatewayConnectionLostDetail` 有一句英文残留，改写为中文）、`boot.failure` 3 条（`details`、`webappTitle`、`webappDescription`）、`boot.updateHold` 18 条；`onboarding` 4 条（`signInDidNotFinish`、`tryAgain`、`useApiKeyInstead`、`errorDetails`）。
+- “连接到现有 Xinyuan”改写：`connectExistingTitle` / `remoteSetupTitle` → “连接另一台电脑上的 Xinyuan”；`remoteUrlDesc` 明确写“填另一台电脑上 Xinyuan 的访问地址，例如 http://192.168.1.10:9119；不要填本机的地址”；占位符改为 `http://192.168.1.10:9119`；英文版同步改写。安装选择界面两张卡片顺序对调，本地安装在前、连接另一台电脑在后。
+- 不做：其余约 499 条 zh 缺口（进主界面后的插件/设置页文案，无译文）、zh-hant、国内镜像（后续项）。
+
+### 16.5 其他运行时上游地址改走 fork
+
+首启/运行时用户机器会访问的上游地址，机械替换 `NousResearch/hermes-agent` → `xinyuan-ai/xinyuan`：
+
+- `hermes_cli/local_runtime/catalog.py:311`（本地运行时目录后台刷新地址）、`hermes_cli/model_catalog.py`（模型目录主地址改走 fork 的 raw；fallback 保留上游 raw——同一份 manifest 的另一份拷贝，仅在 fork 地址不可达时用）、`hermes_cli/source_releases.py:17`（`OFFICIAL_REPOSITORY`）、`hermes_cli/banner.py:191`（release 链接）、`apps/desktop/src/lib/update-notes.ts:9`（更新说明取 releases/PR 的仓库）、`apps/desktop/src/components/update-status.tsx`（release notes 与“重新下载安装器”链接改走 fork 的 releases/latest）、`apps/desktop/src/components/version-details.tsx`（commit 链接）、`apps/desktop/electron-builder.config.cjs:60`（默认仓库）、`apps/desktop/src/components/send-diagnostics-dialog.tsx`（GitHub Issues 链接）。
+- 保留不动：Discord 链接、Nous Portal 链接（账单/登录/帮助等 Nous 账号侧入口）、`UPDATE_HOSTS` 代理豁免表（install 脚本还用该镜像下载 uv/git）、上游文档站链接（fork 没有自己的文档站，用户点的帮助链接暂留）、第三方插件截图。
+
+### 16.6 打包与发布
+
+workflow 改到新分支/新版本：触发分支 `sync-0.23.5`、checkout ref、版本号 0.23.4→0.23.5、artifact 名、assemble `--version 0.23.5`、验证脚本 `verify_no_review235.py`。其余管线不动（Blacksmith 32 核 Windows、直接 node 打包、hoisted、64GB 堆、跳过 e2e 的 Typecheck）。新增一步 Electron bootstrap 专项测试（`vitest run --project electron electron/bootstrap-runner.test.ts electron/bootstrap-failure-copy.test.ts`，纯 node 测试，Windows 上 globalSetup 直接返回）。
+
+（构建完成后补：run 号、builder 步检测结果与耗时、便携包文件名/SHA256/大小、校验表、tag 与 Release 链接。）

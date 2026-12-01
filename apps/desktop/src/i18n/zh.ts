@@ -156,18 +156,36 @@ export const zhOverrides = {
       backgroundExited: 'Xinyuan 后台进程已退出。',
       backgroundExitedDuringStartup: 'Xinyuan 后台进程在启动期间退出。',
       backendStopped: '后端已停止',
+      restartHermes: '重启 Xinyuan',
+      openLogs: '打开日志',
       desktopBootFailed: '桌面启动失败',
       gatewayConnectionLost: '与网关的连接已断开',
       gatewayConnectionLostDetail:
-        'Still retrying in the background. You can keep reading and drafting — open Gateway settings if this persists.',
+        '仍在尝试重新连接。你可以继续阅读和起草。如果一直这样，请立即重新连接或检查连接设置。',
+      reconnectNow: '立即重新连接',
+      connectionSettings: '连接设置',
       gatewaySignInRequired: '需要登录网关',
+      gatewaySignInRequiredDetail: '请重新登录以恢复连接。你的对话和设置是安全的。',
+      signInAgain: '重新登录',
       ipcBridgeUnavailable: '桌面 IPC 桥不可用。'
+    },
+    // 本地后端启动失败的直白原因（`classifyBootFailure`）；原始输出藏在“显示最近日志”后面。
+    causes: {
+      exitedEarly: 'Xinyuan 的后台服务刚启动就退出了。',
+      timedOut: 'Xinyuan 的后台服务没有及时响应。',
+      permission: 'Xinyuan 无法写入数据文件夹（权限问题）。',
+      diskFull: '磁盘已满，Xinyuan 无法启动。',
+      portInUse: '另一个程序正在使用 Xinyuan 需要的网络端口。',
+      installMissing: 'Xinyuan 的一部分安装文件缺失了。请选择“修复安装”来恢复。'
     },
     failure: {
       title: 'Xinyuan 无法启动',
       description: '后台网关没有启动。请尝试下面的恢复步骤；这里不会删除你的对话或设置。',
+      details: '详情',
       remoteTitle: '需要重新登录远程网关',
       remoteDescription: '你的远程网关会话已过期。请重新登录以恢复连接。这些操作不会删除你的对话或设置。',
+      webappTitle: '登录 Hermes',
+      webappDescription: '请在这台电脑上运行 hermes webapp，以登录此浏览器。',
       retry: '重试',
       repairInstall: '修复安装',
       useLocalGateway: '使用本地网关',
@@ -197,6 +215,29 @@ export const zhOverrides = {
       signInToRemoteGateway: '登录远程网关',
       signInWithProvider: provider => `使用 ${provider} 登录`,
       identityProvider: '你的身份提供方'
+    },
+    // 上一次更新仍在占用安装时显示的暂缓启动界面。
+    updateHold: {
+      title: '上一次更新还在占用 Xinyuan',
+      titleUnverified: 'Xinyuan 无法确认上一次更新是否完成',
+      description: 'Xinyuan 正在暂缓启动，以免加载更新可能还在改动的文件。占用结束后会自动启动。',
+      heldByProcess: pid => `更新进程（${pid}）已退出，但它启动的某个进程仍在占用 Xinyuan 安装。`,
+      heldUnknown: '更新已退出，但它启动的某个进程仍在占用 Xinyuan 安装。',
+      unverified: '更新助手无法确认当前是谁在占用 Xinyuan 安装。Xinyuan 会继续检查。',
+      since: time => `自 ${time} 起等待中`,
+      lastChecked: time => `上次检查于 ${time}`,
+      recoveryHint:
+        '通常几分钟内就会恢复。如果没有恢复：请退出 Xinyuan，结束残留的 git 或 hermes 进程（或重启电脑），再重新打开 Xinyuan。',
+      checkAgain: '再次检查',
+      quit: '退出 Xinyuan',
+      openLogs: '打开日志',
+      startAnyway: '仍要启动…',
+      confirmTitle: '更新还在占用时仍要启动 Xinyuan 吗？',
+      confirmBody:
+        '残留的更新进程可能还在改动 Xinyuan 的文件。现在启动可能会加载一半更新过的安装，之后需要重新运行更新才能恢复正常。Xinyuan 会把这个选择记入日志，并保留更新标记。',
+      confirmKeepWaiting: '继续等待',
+      confirmStart: '仍要启动',
+      startAnywayRefused: '在 Xinyuan 启动前，占用安装的情况变了。请检查后重试。'
     }
   },
 
@@ -2454,6 +2495,20 @@ export const zhOverrides = {
   },
 
   messaging: {
+    catalog: {
+      sectionTitle: '可安装',
+      badges: { official: '官方', verified: '已验证' },
+      notInstalled: '未安装',
+      intro: (name: string) => `${name} 是 Hermes 目录中的插件。安装后即启用，然后可在此填写凭据。`,
+      disclosure: '披露：',
+      install: '安装',
+      installing: '正在安装…',
+      installed: (name: string) => `已安装 ${name}`,
+      installedDetail: '填写凭据以完成连接。',
+      installFailed: (name: string) => `无法安装 ${name}`,
+      lazyOff: '插件自动安装已关闭（security.allow_lazy_installs），因此 Hermes 不会在此安装。',
+      runCommand: '在终端中安装：',
+    },
     search: '搜索消息平台…',
     statusFilter: {
       all: '全部',
@@ -3784,11 +3839,11 @@ export const zhOverrides = {
     installTo: '将安装到',
     retryAfterRun: '我已运行 -- 重试',
     setupChoiceTitle: '设置 Xinyuan Desktop',
-    setupChoiceDesc: '将此应用连接到你已运行的 Xinyuan 网关，或在这台电脑上本地安装 Xinyuan。',
-    connectExistingTitle: '连接到现有 Xinyuan',
-    connectExistingShort: '连接现有环境',
-    connectExistingDesc: '使用会话令牌或浏览器登录连接远程后端。不会启动本地安装。',
-    setupChoiceDescLocal: '在这台电脑上安装 Xinyuan，或连接到已在运行的 Xinyuan 网关。',
+    setupChoiceDesc: '在这台电脑上本地安装 Xinyuan，或连接到另一台电脑上已在运行的 Xinyuan 网关。',
+    connectExistingTitle: '连接另一台电脑上的 Xinyuan',
+    connectExistingShort: '连接另一台电脑',
+    connectExistingDesc: '连接到另一台电脑上已在运行的 Xinyuan 网关（需要它的访问地址和登录方式）。不会在这台电脑上安装。',
+    setupChoiceDescLocal: '在这台电脑上安装 Xinyuan，或连接到另一台电脑上已在运行的 Xinyuan 网关。',
 
     installLocalTitle: '本地安装 Xinyuan',
     installLocalDesc: '下载 Xinyuan，创建 Python 环境，并在这台电脑上运行后端。',
@@ -3796,13 +3851,14 @@ export const zhOverrides = {
     useLocalDesc: '此电脑已安装 Xinyuan 运行时——一键启动，无需下载。',
     bundledLocalDesc: '此应用自带 Xinyuan 运行时——捆绑后端即本地安装。',
     localStartUnavailable: '无法启动本地安装。请重启 Xinyuan Desktop 后重试。',
-    remoteSetupTitle: '连接到现有 Xinyuan',
-    remoteSetupDesc: '输入网关 URL。Xinyuan Desktop 会检测需要令牌还是浏览器登录。',
+    remoteSetupTitle: '连接另一台电脑上的 Xinyuan',
+    remoteSetupDesc: '输入另一台电脑上 Xinyuan 网关的地址。Xinyuan Desktop 会检测需要令牌还是浏览器登录。',
     remoteUrlTitle: '网关 URL',
-    remoteUrlDesc: '使用 Xinyuan 网关的基础 URL；远程地址请包含 https://。',
-    remoteUrlPlaceholder: 'https://gateway.example.com/hermes',
+    remoteUrlDesc: '填另一台电脑上 Xinyuan 的访问地址，例如 http://192.168.1.10:9119；不要填本机的地址。',
+    remoteUrlPlaceholder: 'http://192.168.1.10:9119',
     probing: '正在检测网关认证方式...',
-    probeError: '无法连接到该 Xinyuan 网关。',
+    probeError: '无法连接到该 Xinyuan 网关。请检查地址是否填对、那台电脑上的 Xinyuan 是否正在运行，以及两台电脑是否在同一网络；确认后重试。',
+    probeErrorDetails: '详情',
     identityProvider: '你的身份提供方',
     authTitle: '认证',
     authNeedsOauth: provider => `测试此网关前请先使用 ${provider} 登录。`,
@@ -3840,7 +3896,8 @@ export const zhOverrides = {
     transcriptSaved: '完整记录已保存到',
     copiedOutput: '已复制！',
     copyOutput: '复制输出',
-    reloadRetry: '重新加载并重试'
+    reloadRetry: '重新加载并重试',
+    openLogs: '打开日志'
   },
 
   onboarding: zhOnboarding,
@@ -3993,6 +4050,8 @@ export const zhOverrides = {
       messagingPlatforms: '消息平台'
     },
     approvalMode: {
+      perProfile: '按配置档案设置',
+      perProfileDescription: '审批模式按配置档案单独设置。打开对应的机器人或配置档案以更改其模式。',
       title: '审批模式',
       ariaLabel: mode => `审批模式：${mode}`,
       manual: '手动',

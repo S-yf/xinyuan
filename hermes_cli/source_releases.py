@@ -14,7 +14,10 @@ from hermes_cli.update_channel import STABLE_TAG_RE, is_canary_tag
 
 logger = logging.getLogger(__name__)
 _PUBLIC_BASE = "https://hermes-assets.nousresearch.com"
-OFFICIAL_REPOSITORY = "NousResearch/hermes-agent"
+# Xinyuan fork: releases are resolved from this repository (GitHub forks own
+# their releases); _PUBLIC_BASE above is only the upstream asset CDN used as a
+# best-effort source for promoted release pointers.
+OFFICIAL_REPOSITORY = "xinyuan-ai/xinyuan"
 _GITHUB_ORIGIN = re.compile(
     r"^(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)"
     r"([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\.git)?/?$", re.IGNORECASE,

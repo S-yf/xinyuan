@@ -52,6 +52,11 @@ export const zhOnboarding: TranslationOverrides['onboarding'] = {
   signInFailed: '登录失败，请重试。',
   signInExpired:
     '等待授权超时。通常是因为登录页面在打开的标签页中卡住（服务端问题）——请在该页面完成登录后重试。若仍失败，请改用 API 密钥或 CLI 方式。',
+  signInDidNotFinish: provider =>
+    `使用 ${provider} 的登录没有完成。请检查网络连接后重试，或选择其他提供方。`,
+  tryAgain: '重试',
+  useApiKeyInstead: '改用 API 密钥',
+  errorDetails: '详情',
   pickDifferentProvider: '选择其他提供方',
   signInWith: provider => `使用 ${provider} 登录`,
   openedBrowser: provider => `已在浏览器中打开 ${provider}。`,
