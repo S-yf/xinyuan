@@ -106,7 +106,20 @@ jobs:
         shell: bash
         env:
           NODE_OPTIONS: --max-old-space-size=65536
-        run: pnpm --filter ./apps/desktop run builder -- --dir --publish never
+        # Run the builder with node directly, NOT via `pnpm run`: pnpm sets
+        # npm_config_user_agent=pnpm/... in the child env, and electron-builder
+        # 27 alpha's package-manager detection reads exactly that var. With
+        # pm=pnpm it runs its pnpm collector, which OOMs (65GB, seven runs)
+        # scanning this workspace. Upstream invokes the same script with node
+        # directly (desktop.py), so detection falls back to npm, whose
+        # collector dedups and finishes in seconds (upstream win32 log
+        # 136133902302 has no "searching for node modules" phase at all).
+        # The `builder` script is just `node scripts/run-electron-builder.mjs`.
+        # (pnpm's `prebuilder` hook is a Mac binary patch; upstream does not
+        # run it on Windows either.)
+        run: |
+          cd apps/desktop
+          env -u npm_config_user_agent -u npm_execpath node scripts/run-electron-builder.mjs --dir --publish never
 
       - name: Assemble portable package
         shell: bash
