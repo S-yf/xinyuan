@@ -8,6 +8,7 @@
 - 上游基线（v0.23.0，本文第 14 节）：上游 `main` 提交 `90d6b98f`（2026-11-06）
 - 上游基线（v0.23.4，本文第 15 节）：上游正式版 `v0.23.4`，提交 `8fc03744`（2026-11-24）
 - 上游基线（v0.23.5，本文第 16 节）：上游正式版 `v0.23.5`，提交 `a428f534`（2026-11-28）
+- 上游基线（v0.23.6，本文第 18 节）：上游正式版 `v0.23.6`，提交 `a6d60eda`（2026-12-01）
 - 上游协议：MIT，Copyright (c) 2025 Nous Research（`LICENSE` 未做任何修改）
 
 > **版本号是怎么定的**：上一版取的是上游桌面端 `apps/desktop/package.json` 里的版本号（当时为
@@ -1112,3 +1113,41 @@ CI 上的遥测验证：**151 通过、0 失败、0 跳过**——workflow 先�
 注意：本次未合并进 main——tag 与 Release 直接建在 `telemetry-off` 分支的构建提交上，本节与 README 的更新也随 `telemetry-off` 分支提交；main 的下载表仍列 v0.23.5-xinyuan.1 为最新，待合并后再同步。
 
 已知遗留（不影响使用，下轮处理）：包内 `app.asar` 里的 `package.json` 的 `repository` 字段仍指向上游地址（16.6 已记）；v3/v4 shared-metrics JSON schema 里仍定义 `update_run_counter`（验证器只扫 `.py`/`.ts`/`.tsx`，不算失败）。
+
+---
+
+## 18. 合并上游 v0.23.6（2026-12-03）
+
+上游正式版 v0.23.6（2026-12-01，提交 `a6d60eda`），自 v0.23.5 起 2,533 个非合并提交、4,998 个文件改动（+165,466/−103,936）、586 个合并 PR——规模约为上轮的三倍。本节与 README 更新随 `sync-0.23.6` 分支提交，之后 main 快进合到发布提交。
+
+### 18.1 合并与去审查全仓审计
+
+审计文档 `AUDIT-0.23.6-review-points.md`（在 `xinyuan-sync` 工作区，不进包）。本轮最大的变化是上游重组而非新增审查门：`tools/approval*.py` 拆成顶层 `approval/` 包，`tools/url_safety.py` → `utils/url_safety.py`，`tools/environments/*` → `terminal_backends/`，`tools/delegate_tool*` → `agent/subagents/`，`tools/mcp_*` → `tools/mcp/`。22 个短路点行为未变（19 个逐字相同、3 个仅 import/注释改动），但 **12 个必须在新家重新短路**：`approval/gate.py` ×6、`utils/url_safety.py` ×4、`approval/context.py` ×1、`approval/floors.py` ×1（合并时已由重命名检测带过来）。旧路径 `tools/approval.py`、`tools/url_safety.py`、`tools/approval_context.py` 现为上游生成的约 40 行 shim（转发到已短路的新家），**保留**——删除后旧 import 只有在别处先装了 compat finder 时才工作；验证器改为断言每条 shim 是转发器（生成标记 + 目标模块 + `importlib.import_module`），不是门。`tools/approval_floors.py`、`tools/approval_detection.py` 上游已删，保持删除。
+
+N1（`agent/memory_manager.py` 出站剥离 `display_text`/`plugin_card` 的短路）未变；N2（`tools/file_tools.py` 的 `get_read_block_error`，6 处调用点）未变。新增审查点：**N3**——A2A Agent Card 签名验证（`plugins/platforms/a2a/card_signature.py:121` / `security.py:38`，`tools.py:107,:162` 调用），**默认惰性**（未配 `A2A_TRUSTED_SIGNERS` / `A2A_REQUIRE_CARD_SIGNATURE` 时不生效），本次**不处理**，留待用户定夺（去除方法是 `verify_peer_card` 首行 `return True, ""`）；**N4/N5/N6**——三处出站脱敏（精确值 scrub、字段转储掩码、CDP 路径 token 掩码），属 E1 家族，**按用户定夺保留**。sudo stdin 守卫加强（新增 `approval/detection/sudo_stdin.py`）但走已被短路的门，无新编号。C1（`agent/subagents/toolsets.py:14-24` 的 `DELEGATE_BLOCKED_TOOLS`，`desktop_project` 仍在列）**留着不动**。E1（`agent/redact.py:1784` 的 `redact_for_egress` 仍为 `force=True`）**保留**。配置默认值：上游安全类默认值未变；新增 `approvals.approvers_only: False`（opt-in，默认宽松，无需改动）；`_config_version` 54 → **56**；RetainDB/ByteRover/QQ Bot 的环境定义已移除。
+
+新验证脚本 `verify_no_review236.py`（仓库根目录，不进包）：73 个断言——22 个新家短路点、3 条 shim 转发断言、floors/detection 已删断言、`detect_hardline_command` 新家断言、`_config_version` 56、新 `approvers_only=False` 断言、N1/N2 未变断言、新家运行时 import 断言。本地 57 通过、0 失败、16 跳过（运行时检查需后端依赖，CI 上跑）。
+
+### 18.2 遥测保持全关
+
+审计文档 `TELEMETRY-audit-0.23.6.md`（在 `xinyuan-sync` 工作区，不进包）。**上游本轮无新增出站遥测通道**（仍只有 Shared Metrics 端点 `https://telemetry.nousresearch.com/v1/telemetry`；OTLP 导出仍无默认地址；cua-driver PostHog 仍默认关闭）。16 个旧遥测点仍在，**15 个重新去除**（后端 T-01/T-02/T-03/T-05/T-06/T-07 + 桌面端 T1–T7/T9/T10），1 个保留（T-04 Relay OTEL 保护开关 `enabled=False`，不得删除）。5 处新增采集点/数据扩展（N-1 至 N-5）均被旧点的重新去除覆盖，其中唯一真正新增的调用点是 `hermes_cli/web_routers/oauth_pkce.py:284-286`（PKCE 回调失败调 `note_oauth_failure`，2 行 + import 已删）。无新增遥测相关配置默认值。
+
+`verify_no_telemetry.py` 升级到 155 个断言（新增 A1 oauth_pkce、A2 已删发送模块的 import、A3 扫描扩展到 `apps/shared/src`、A5 `_config_version` 56；A6 仅作 NOTE——新指标名字符串也出现在无关的 kanban/fuzzy-match 代码里，硬断言会误报；A4 记为说明，relay 门已覆盖）。本地 154 通过、0 失败、1 跳过（ruamel 运行时检查，CI 上装了）。
+
+已知遗留（与 v0.23.5 轮设计相同，不影响使用）：`apps/shared/src/gateway-contract.generated.ts` 只声明网关 RPC 面（验证器跳过 `*.generated.*` 文件，理由写在脚本 docstring）；TUI-gateway 的 shared-metrics 处理器仍注册在 `server.py` 里，但底层是 relay 门（`enabled() == False`），惰性。彻底注销处理器要动 `server.py` 的 `assert_complete` 接线且本机无法测试网关启动，留作后续。
+
+### 18.3 合并冲突与品牌移植
+
+`git merge-tree` 16 处 modify/delete 冲突，均为上游删掉、fork 改过品牌的文件（纯 Hermes→Xinyuan 品牌，文件被上游删掉），全部按删除处理。fork-delta 分类 1,869 文件：保留 1,188、丢失 57（38 真丢、19 仅 CRLF）、合并 499、删除 125（含 fork 的遥测删除，正确地保持删除）。重应用 537 文件：145 处 `--3way` 冲突分三组解决——i18n 27 个（380 处品牌替换；7 个 TS 文件里合并复活的 `sharedMetrics:` 行已删，保留上游新增的 `inbox:` 行，否则未定义标识符导致 TS 报错；zh.yaml 与 en.yaml key 集 3538=3538，0 缺失；zh.ts 既有缺口 `sandbox`/`appTour`/`connectorsPage` 自 v0.23.5 起就缺、非本轮新增，留作后续翻译候选）、Python 54 个、桌面/杂项 64 个。另有 22 个文件因上游搬家需把品牌改动移植到新家（66 处），逐一核实 fork 差异确为纯品牌后移植，`py_compile` 22/22 通过。
+
+顺带修了 v0.23.5 的已知遗留（17 节末）：`apps/desktop/package.json` 与根 `package.json` 的 `repository`（及根的 `bugs`/`homepage`）已指回 `https://github.com/xinyuan-ai/xinyuan(.git)`。`assemble_portable.py` 种子配置里硬编码的 `_config_version: 54` 改为 56；全树 grep 无其他硬编码 54。
+
+### 18.4 打包与发布
+
+分支 `sync-0.23.6` 经 Git Data API 推送（4,847 个 blob 上传、5,585 条树条目、最终树 `ccbd65d7` 回读 28,358 个 blob 0 差异；提交 `c74ea2a5`，单父 `69d6695d`）。CI run [47032204594](https://github.com/xinyuan-ai/xinyuan/actions/runs/47032204594) 约 3 分钟全绿，19 步全部 success：Verify no telemetry **155 通过、0 失败、0 跳过**，Verify no-review **68 通过、0 失败、5 跳过**（5 个跳过是运行时探针自身的缺参/缺模块问题，与 235 轮的 62/0/5 同类），Electron builder（直接 node 调用，清掉 `npm_config_user_agent`，无 pnpm collector 爆内存问题）。
+
+便携包：`Xinyuan-Portable-0.23.6.zip`，673,534,780 字节、37,846 个文件，SHA256 `19e5726db15b5eb6857304ac2f43a21f281cc448d6550eef2ef8e9812fc39677`（与 `SHA256SUMS.txt` 一致，`sha256sum -c` 通过）。
+
+本地静态校验（不执行包内代码）：解压 CRC 全过；`Start-Xinyuan.bat` 纯 ASCII；`data/config.yaml` 的 `_config_version` 为 56、12 项去审查默认值就位；包内 `app.asar` 的 `package.json` 为 name `Xinyuan`、repository `git+https://github.com/xinyuan-ai/xinyuan.git`（遗留已修）；asar 内无 telemetry 相关路径、无 `telemetry.nousresearch.com` / `shared_metrics_sender` / `note_oauth_failure` 字符串；包内 backend 短路标记就位（gate 6、floors 1、context 1、url_safety 4）、`config_defaults.py` 的 `_config_version` 为 56、relay `enabled()` 注明"Shared metrics are removed in Xinyuan: always False"、发送模块已删、随包 `install.ps1` 默认克隆源为本仓库。
+
+发布：打 tag `v0.23.6-xinyuan.1`（指向构建提交 `c74ea2a5`），Release：https://github.com/xinyuan-ai/xinyuan/releases/tag/v0.23.6-xinyuan.1（附件 zip + `SHA256SUMS.txt`）；README 改为五版本下载表（v0.23.6-xinyuan.1 最新 + v0.23.5-xinyuan.2 + v0.23.5-xinyuan.1 + v0.23.4 + v0.23.0，旧链接与文件名原样保留）；main 快进合到发布提交。旧版 v0.23.5-xinyuan.2、v0.23.5-xinyuan.1、v0.23.4-xinyuan.1、v0.23.0-xinyuan.1 未动。
