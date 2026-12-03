@@ -129,9 +129,9 @@ def main():
         if r.returncode != 0:
             print("WARNING: uv pip install into embedded python failed; continuing with site-packages as-is")
 
-    # 5. data/config.yaml with _config_version 54 and no-review defaults
+    # 5. data/config.yaml with _config_version 56 and no-review defaults
     config = (
-        "_config_version: 54\n"
+        "_config_version: 56\n"
         "approvals:\n"
         "  mode: off\n"
         "  cron_mode: approve\n"

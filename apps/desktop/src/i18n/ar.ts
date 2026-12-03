@@ -9,6 +9,7 @@ import { arCommon } from './ar_common'
 import { arConnectors } from './ar_connectors'
 import { arDiagnostics } from './ar_diagnostics'
 import { arFirstRun } from './ar_first_run'
+import { arInbox } from './ar_inbox'
 import { arSettings } from './ar_settings'
 import { defineLocale, type TranslationOverrides } from './define-locale'
 
@@ -77,7 +78,7 @@ export const arOverrides = {
     retry: 'حاول مرة أخرى',
     more: 'عرض المزيد',
     pinned: 'التزام تمت مراجعته',
-    snapshotHint: 'من كتالوج Hermes. لا يتصل التصفح بمستودعات المصدر مطلقًا.',
+    snapshotHint: 'من كتالوج Xinyuan. لا يتصل التصفح بمستودعات المصدر مطلقًا.',
     installHint: 'راجع المصدر قبل التثبيت. تسري التغييرات على الجلسات الجديدة.',
     results: (count: number) => `النتائج: ${count.toLocaleString('ar')}`,
     back: 'العودة إلى النتائج'
@@ -93,6 +94,7 @@ export const arOverrides = {
       signInFailed: 'تعذّر الاتصال. انقر لإعادة المحاولة'
     }
   },
+  inbox: arInbox,
   firstRun: arFirstRun,
   externalOpenFailed: arChrome.externalOpenFailed,
   sessionImport: arConnectors.sessionImport,

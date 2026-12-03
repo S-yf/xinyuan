@@ -1,4 +1,4 @@
-// health: allow FILE_LINES -- locale data: translated copy for the usage-window plan UI (allowance gauges, Large/Free tags, the limit card), one key per string
+// health: allow FILE_LINES -- locale data: translated copy for the usage-window plan UI (allowance gauges, multiplier/Free chips, the limit card), one key per string
 import { defineFieldCopy } from '@/app/settings/field-copy'
 
 import { defineLocale, type TranslationOverrides } from './define-locale'
@@ -12,6 +12,7 @@ import { esErrorCodes } from './es_error_codes'
 import { esErrorLayers } from './es_error_layers'
 import { esFirstRun } from './es_first_run'
 import { esGatewayHost } from './es_gateway_host'
+import { esInbox } from './es_inbox'
 import { esLocalModels } from './es_local_models'
 import { esMemoryLayers } from './es_memory_layers'
 import { esModelMenu } from './es_model_menu'
@@ -34,6 +35,7 @@ export const esOverrides = {
     lookupFailed: "No se pudo encontrar este grupo en la pasarela. Inténtalo de nuevo.",
     missing: "Este chat de grupo ya no existe."
   },
+  inbox: esInbox,
   firstRun: esFirstRun,
   intro: introEs,
   connectors: esConnectorCard,
@@ -1814,7 +1816,7 @@ export const esOverrides = {
       savedTitle: 'Ajustes del gateway guardados',
       restartingMessage: 'Xinyuan Desktop se reconectará con los ajustes guardados.',
       savedMessage: 'Guardado para el próximo reinicio.',
-      connectedTo: (baseUrl, version) => `Conectado a ${baseUrl}${version ? ` · Hermes ${version}` : ''}`,
+      connectedTo: (baseUrl, version) => `Conectado a ${baseUrl}${version ? ` · Xinyuan ${version}` : ''}`,
       reachableTitle: 'Gateway remoto accesible',
       signedOutTitle: 'Sesión cerrada',
       signedOutMessage: 'Se borró la sesión del gateway remoto.',
@@ -2027,7 +2029,7 @@ export const esOverrides = {
       },
       keepGoingOnCredits: {
         title: 'Seguir con créditos',
-        description: 'Usa tus créditos cuando se agote el uso incluido. Desactivado: Hermes espera al reinicio.',
+        description: 'Usa tus créditos cuando se agote el uso incluido. Desactivado: Xinyuan espera al reinicio.',
         approveInBrowser: 'Aprueba Remote Spending en tu navegador para cambiar esto. Se aplica en cuanto lo apruebes.',
         openAgain: 'Abrir de nuevo',
         cancel: 'Cancelar',
@@ -2246,6 +2248,14 @@ export const esOverrides = {
       removeTerminalRunning: provider => `Ejecutando la desconexión de ${provider} en el terminal…`,
       removedTitle: 'Cuenta eliminada',
       removedMessage: provider => `Se eliminó ${provider}.`,
+      revokeFailedTitle: 'Credenciales locales eliminadas: falló la revocación remota',
+      revokeFailedMessage: provider => `Se eliminó el inicio de sesión local de ${provider}, pero falló la revocación remota.`,
+      revokeFailedMessageWithUrl: (provider, url) => `Se eliminó el inicio de sesión local de ${provider}, pero falló la revocación remota. Revoca el acceso en ${url}.`,
+      manageConnections: 'Gestionar aplicaciones conectadas',
+      signOutLocal: 'Cerrar sesión en este dispositivo',
+      disconnectAccount: 'Desconectar cuenta',
+      signOutConfirm: 'Los demás dispositivos con esta cuenta seguirán conectados.',
+      disconnectConfirm: 'Esto revoca el acceso de Xinyuan en el proveedor y elimina las credenciales de este dispositivo.',
       failedRemove: provider => `No se pudo eliminar ${provider}`,
       noProviderKeys: 'No hay claves API de proveedores disponibles.',
       searchKeys: 'Buscar proveedores…',
@@ -2527,7 +2537,7 @@ export const esOverrides = {
       },
       alreadyInstalled: (name: string) => `${name} ya está instalado en este perfil.`,
       catalogProvenance: (sha: string) =>
-        `Instalado desde el catálogo de Hermes${sha ? ` en el commit fijado ${sha}` : ''}.`,
+        `Instalado desde el catálogo de Xinyuan${sha ? ` en el commit fijado ${sha}` : ''}.`,
       pinnedProvenance: (sha: string) =>
         `Fijado al commit ${sha}. Las actualizaciones se rechazan hasta que se reinstale con un nuevo commit fijado.`,
       pinnedBadge: (sha: string) => `fijado @ ${sha}`,
@@ -2902,14 +2912,14 @@ export const esOverrides = {
       sectionTitle: 'Disponibles para instalar',
       badges: { official: 'Oficial', verified: 'Verificado' },
       notInstalled: 'No instalado',
-      intro: (name: string) => `${name} es un plugin del catálogo de Hermes. Al instalarlo se activa y luego puedes introducir sus credenciales aquí.`,
+      intro: (name: string) => `${name} es un plugin del catálogo de Xinyuan. Al instalarlo se activa y luego puedes introducir sus credenciales aquí.`,
       disclosure: 'Aviso:',
       install: 'Instalar',
       installing: 'Instalando…',
       installed: (name: string) => `${name} instalado`,
       installedDetail: 'Introduce sus credenciales para conectarlo.',
       installFailed: (name: string) => `No se pudo instalar ${name}`,
-      lazyOff: 'Las instalaciones automáticas de plugins están desactivadas (security.allow_lazy_installs), así que Hermes no lo instala desde aquí.',
+      lazyOff: 'Las instalaciones automáticas de plugins están desactivadas (security.allow_lazy_installs), así que Xinyuan no lo instala desde aquí.',
       runCommand: 'Instálalo desde una terminal:',
     },
     search: 'Buscar mensajería...',
@@ -3002,7 +3012,7 @@ export const esOverrides = {
     relayLink: {
       title: 'Team Gateway',
       badge: 'Sin token de bot',
-      intro: (platform: string) => `${platform} llega a este agente a través del bot compartido de Hermes. Vincula tu cuenta de ${platform} y escribe al bot para hablar con tu agente.`,
+      intro: (platform: string) => `${platform} llega a este agente a través del bot compartido de Xinyuan. Vincula tu cuenta de ${platform} y escribe al bot para hablar con tu agente.`,
       link: (platform: string) => `Vincular ${platform}`,
       linkAnother: (platform: string) => `Vincular otra cuenta de ${platform}`,
       linkedAccounts: 'Cuentas vinculadas',
@@ -3271,7 +3281,7 @@ export const esOverrides = {
     failedImport: 'No se pudo importar el perfil',
     failedExport: 'No se pudo exportar el perfil',
     exportNeedsHost: name =>
-      `El navegador no puede guardar un archivo de perfil. En el host de Hermes, ejecuta: hermes profile export ${name}`,
+      `El navegador no puede guardar un archivo de perfil. En el host de Xinyuan, ejecuta: hermes profile export ${name}`,
     allProfiles: 'Todos los perfiles',
     showAllProfiles: 'Mostrar todos los perfiles',
     notServedHere: 'No se ofrece aquí',
@@ -3287,8 +3297,8 @@ export const esOverrides = {
       onGateway: (name: string, gateway: string) => `${name} · ${gateway}`,
       switchTo: (name: string, gateway: string) => `Abrir ${name} en ${gateway}`,
       deleteOn: (gateway: string) => ` en ${gateway}`,
-      localDevice: 'Este dispositivo (backend local: instala Hermes si falta; si no, abre una sesión nueva)',
-      installDeviceTitle: '¿Instalar Hermes en este dispositivo?',
+      localDevice: 'Este dispositivo (backend local: instala Xinyuan si falta; si no, abre una sesión nueva)',
+      installDeviceTitle: '¿Instalar Xinyuan en este dispositivo?',
       installDeviceDesc:
         'Esto instalará Xinyuan localmente y luego abrirá una sesión nueva en este equipo. No se instala nada hasta que confirmes.',
       installDeviceConfirm: 'Instalar localmente',
@@ -3669,7 +3679,8 @@ export const esOverrides = {
       capabilities: 'Capacidades',
       messaging: 'Mensajería',
       artifacts: 'Artefactos',
-      cron: 'Tareas programadas'
+      cron: 'Tareas programadas',
+      inbox: 'Bandeja de entrada'
     },
     searchAria: 'Buscar sesiones',
     searchPlaceholder: 'Buscar sesiones…',
@@ -3871,26 +3882,20 @@ export const esOverrides = {
         'Poner un prompt en cola para el siguiente turno, o listar/editar/quitar/mover/vaciar los prompts en cola',
       '/steer': 'Insertar un mensaje tras la siguiente llamada a herramienta sin interrumpir',
       '/goal': 'Fijar un objetivo permanente en el que Xinyuan trabaja durante varios turnos hasta cumplirlo',
-      '/heartbeat': 'Configurar un prompt recurrente que vuelve a esta sesión cuando está inactiva',
       '/refine': 'Revisar esta conversación ahora y guardar lo aprendido en memoria/skills',
       '/review':
         'Lanzar un subagente independiente para revisar el trabajo que se acaba de comentar (PR, código, docs)',
       '/loop': 'Volver a ejecutar un prompt a intervalos regulares en esta sesión',
       '/plan': 'Escribir un plan de implementación en markdown en .hermes/plans/ sin ejecutar nada',
       '/moa': 'Ejecutar un prompt con el preajuste predeterminado de Mixture of Agents y luego restaurar tu modelo',
-      '/subgoal': 'Añadir o gestionar criterios adicionales del objetivo activo',
       '/status': 'Mostrar el estado de la sesión actual',
-      '/egress': 'Mostrar el estado del proxy de salida de Docker',
       '/context':
         'Mostrar la vista detallada de la ventana de contexto con indicador de uso, desglose por categoría, estadísticas de compresión y rendimiento',
       '/whoami': 'Mostrar tu acceso a los comandos de barra (admin / usuario)',
       '/profile': 'Cambiar el perfil activo de Xinyuan',
-      '/codex-runtime': 'Activar o desactivar el runtime codex app-server para modelos OpenAI/Codex',
       '/personality': 'Establecer una personalidad predefinida',
-      '/battery': 'Mostrar u ocultar un indicador de batería por colores en la barra de estado',
       '/timestamps': 'Mostrar u ocultar las marcas de tiempo [HH:MM] en los mensajes y /history',
       '/diff': 'Mostrar los cambios de git en el directorio de trabajo',
-      '/focus': 'Activar o desactivar la vista de enfoque: solo tu prompt y la respuesta final',
       '/yolo': 'Activar o desactivar YOLO: aprobar automáticamente los comandos peligrosos',
       '/approvals': 'Mostrar o establecer el modo persistente de aprobación de comandos peligrosos',
       '/reasoning': 'Esfuerzo o visualización del razonamiento [<level> [--global]|show|hide|full|clamp]',
@@ -3909,8 +3914,6 @@ export const esOverrides = {
       '/palette': 'Abrir la paleta de comandos aproximada (también Ctrl+P)',
       '/usage':
         'Mostrar el uso de tokens y los límites de frecuencia; `reset` canjea un restablecimiento de límite de Codex acumulado',
-      '/subscription': 'Ver tu plan de Nous y cambiarlo en el navegador',
-      '/topup': 'Mostrar tu saldo de Nous y gestionar la facturación en el portal',
       '/platform': 'Pausar, reanudar o listar una plataforma del gateway que falla',
       '/version': 'Mostrar la versión de Xinyuan',
       '/debug': 'Informe de depuración (versiones, claves de configuración, recuentos de errores; sin texto de registros): muestra primero el aviso de privacidad; /debug upload comparte enlaces',
@@ -4512,10 +4515,13 @@ export const esOverrides = {
     limitThenWaitLarge: 'modelos grandes en pausa hasta entonces',
     percentUsed: (percent: string) => `${percent} usado`,
     resetsIn: (duration: string) => `se restablece en ${duration}`,
-    usageLevels: { free: 'Gratis', top_tier: 'Grande' },
+    usageFree: 'Gratis',
+    usageBasis: (model: string) => `1× = precio de ${model}`,
+    usageMultiplierTip: (multiplier: string, model: string) =>
+      `Usa unas ${multiplier}× veces el uso de tu plan por solicitud que ${model}.`,
+    usageLessTip: (model: string) => `Usa menos del uso de tu plan por solicitud que ${model}.`,
     sectionRecommended: 'Recomendados',
-    sectionOther: 'Otros modelos',
-    largeFootnote: 'Los modelos grandes también cuentan para tu límite mensual de modelos grandes.'
+    sectionOther: 'Otros modelos'
   },
   modelVisibility: {
     title: 'Modelos',
@@ -4605,6 +4611,12 @@ export const esOverrides = {
       closeCommandCenter: 'Cerrar Centro de comandos',
       openCommandCenter: 'Abrir Centro de comandos',
       showTerminal: 'Mostrar terminal',
+      promptCacheLive: 'Caché activa',
+      promptCacheCold: 'Caché fría',
+      promptCacheLiveTitle: until =>
+        `La caché del prompt sigue activa hasta las ${until}: tu próximo mensaje la reutiliza, cuesta menos y empieza antes`,
+      promptCacheColdTitle: 'La caché del prompt está fría: tu próximo mensaje vuelve a procesar todo el prompt a precio completo',
+      togglePromptCache: 'Caché del prompt',
       hideTerminal: 'Ocultar terminal',
       gateway: 'Gateway',
       gatewayReady: 'listo',
@@ -4962,11 +4974,11 @@ export const esOverrides = {
         timeout: {
           title: (provider: string) => `Sin conexión con ${provider}`,
           body: (provider: string) =>
-            `Hermes no pudo conectar con ${provider}. Revisa tu conexión y vuelve a intentarlo.`
+            `Xinyuan no pudo conectar con ${provider}. Revisa tu conexión y vuelve a intentarlo.`
         },
         no_reply: {
           title: 'La respuesta no llegó',
-          body: 'Hermes terminó este turno, pero no llegó ninguna respuesta a esta ventana. Reinténtalo para enviarla de nuevo.'
+          body: 'Xinyuan terminó este turno, pero no llegó ninguna respuesta a esta ventana. Reinténtalo para enviarla de nuevo.'
         },
         stream_drop: {
           title: 'La respuesta se cortó',
@@ -5027,21 +5039,21 @@ export const esOverrides = {
           body: (provider: string) => `${provider} no devolvió nada para este mensaje. Reinténtalo en un momento.`
         },
         loop_error: {
-          title: 'Hermes no pudo terminar este paso',
+          title: 'Xinyuan no pudo terminar este paso',
           body: 'Algo salió mal al procesar la respuesta. Reinténtalo; si vuelve a ocurrir, envía un diagnóstico desde los detalles.'
         },
         agent_init_failed: {
           title: 'No se pudo iniciar este chat',
           body: (provider: string) =>
-            `Hermes no pudo conectar con ${provider} para este chat. Reinténtalo; si sigue fallando, revisa el proveedor en Configuración.`
+            `Xinyuan no pudo conectar con ${provider} para este chat. Reinténtalo; si sigue fallando, revisa el proveedor en Configuración.`
         },
         SESSION_NOT_OWNED: {
           title: 'Chat abierto en otro sitio',
-          body: 'Este chat está abierto en otra ventana de Hermes o en un terminal. Empieza un chat nuevo aquí o ciérralo allí primero.'
+          body: 'Este chat está abierto en otra ventana de Xinyuan o en un terminal. Empieza un chat nuevo aquí o ciérralo allí primero.'
         },
         disk_full: {
           title: 'Tu disco está lleno',
-          body: 'Hermes no pudo guardar esta conversación. Libera espacio y reinténtalo.'
+          body: 'Xinyuan no pudo guardar esta conversación. Libera espacio y reinténtalo.'
         },
         free_tier_disabled: {
           title: 'Inicia sesión para seguir chateando',
@@ -5057,7 +5069,7 @@ export const esOverrides = {
         },
         free_tier_model_not_free: {
           title: 'Este modelo requiere iniciar sesión',
-          body: 'Por ahora Hermes usa el modelo gratuito. Inicia sesión con una cuenta de Nous para tener más modelos; es gratis.'
+          body: 'Por ahora Xinyuan usa el modelo gratuito. Inicia sesión con una cuenta de Nous para tener más modelos; es gratis.'
         },
         free_tier_route: {
           title: 'Sin acceso al modelo gratuito',
@@ -5073,7 +5085,7 @@ export const esOverrides = {
         },
         usage_window: {
           title: 'Uso incluido agotado',
-          body: 'El uso incluido de tu plan está agotado hasta el reinicio. Añade créditos en /topup para seguir.'
+          body: 'El uso incluido de tu plan está agotado hasta el reinicio. Añade créditos en /billing topup para seguir.'
         }
       },
       errorAuthKinds: {
@@ -5392,10 +5404,11 @@ export const esOverrides = {
     gatewayDisconnected: 'Xinyuan está sin conexión ahora mismo. Reconéctate y vuelve a enviarlo.',
     reconnect: 'Reconectar',
     sudoSendFailed: 'No se pudo enviar la contraseña sudo',
+    sudoRequestClosed: 'El comando dejó de esperar la contraseña. Ejecútalo de nuevo.',
     secretSendFailed: 'No se pudo enviar el secreto',
     sudoTitle: 'Contraseña de administrador',
     sudoDesc:
-      'Revisa el comando antes de introducir tu contraseña de sudo. La contraseña se envía al agente que lo ejecuta y se guarda en caché durante esta sesión.',
+      'Revisa el comando antes de introducir tu contraseña de sudo. Xinyuan la guarda en memoria y se la pasa a sudo, no al modelo, para este comando y para cualquier comando sudo posterior en esta sesión. La salida del comando sigue llegando al modelo.',
     sudoCommandUnavailable: 'Este agente no indicó el comando. Cancela si no puedes verificarlo en la conversación.',
     sudoInstallDesc:
       'Xinyuan necesita tu contraseña de sudo para instalar los paquetes de Bot Screen (TigerVNC + Xfce) en el host del gateway. Solo se envía a ese host.',

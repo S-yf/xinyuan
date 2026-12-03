@@ -1,4 +1,4 @@
-// health: allow FILE_LINES -- locale data: translated copy for the usage-window plan UI (allowance gauges, Large/Free tags, the limit card), one key per string
+// health: allow FILE_LINES -- locale data: translated copy for the usage-window plan UI (allowance gauges, multiplier/Free chips, the limit card), one key per string
 import { defineFieldCopy } from '@/app/settings/field-copy'
 
 import { defineLocale, type TranslationOverrides } from './define-locale'
@@ -11,6 +11,7 @@ import { ruCronControl } from './ru_cron_control'
 import { ruErrorCodes } from './ru_error_codes'
 import { ruFirstRun } from './ru_first_run'
 import { ruGatewayHost } from './ru_gateway_host'
+import { ruInbox } from './ru_inbox'
 import { ruMemoryLayers } from './ru_memory_layers'
 import { ruModelMenu } from './ru_model_menu'
 import { ruModelSettings } from './ru_model_settings'
@@ -34,6 +35,7 @@ export const ruOverrides = {
   },
   catalog: ruCatalog,
   connectors: ruConnectors.connectors,
+  inbox: ruInbox,
   firstRun: ruFirstRun,
   sessionImport: ruConnectors.sessionImport,
   common: {
@@ -352,7 +354,7 @@ export const ruOverrides = {
     billing: {
       keepGoingOnCredits: {
         title: 'Продолжать за кредиты',
-        description: 'Тратить кредиты, когда включённый объём закончится. Выключено: Hermes ждёт сброса.',
+        description: 'Тратить кредиты, когда включённый объём закончится. Выключено: Xinyuan ждёт сброса.',
         approveInBrowser:
           'Чтобы изменить это, одобрите удалённые траты в браузере. Изменение применится сразу после одобрения.',
         openAgain: 'Открыть снова',
@@ -1308,6 +1310,14 @@ export const ruOverrides = {
       removeTerminalRunning: provider => `Выполняется отключение ${provider} в терминале…`,
       removedTitle: 'Аккаунт удалён',
       removedMessage: provider => `${provider} удалён.`,
+      revokeFailedTitle: 'Локальные учётные данные удалены — отзыв на сервере не удался',
+      revokeFailedMessage: provider => `Локальный вход в ${provider} удалён, но отозвать доступ на сервере не удалось.`,
+      revokeFailedMessageWithUrl: (provider, url) => `Локальный вход в ${provider} удалён, но отозвать доступ на сервере не удалось. Отзовите доступ на ${url}.`,
+      manageConnections: 'Управлять подключёнными приложениями',
+      signOutLocal: 'Выйти на этом устройстве',
+      disconnectAccount: 'Отключить аккаунт',
+      signOutConfirm: 'Другие устройства, вошедшие в этот аккаунт, останутся подключёнными.',
+      disconnectConfirm: 'Доступ Xinyuan у провайдера будет отозван, а учётные данные на этом устройстве удалены.',
       failedRemove: provider => `Не удалось удалить ${provider}`,
       noProviderKeys: 'API-ключи провайдеров недоступны.',
       searchKeys: 'Поиск провайдеров…',
@@ -1812,14 +1822,14 @@ export const ruOverrides = {
       sectionTitle: 'Доступно для установки',
       badges: { official: 'Официальный', verified: 'Проверенный' },
       notInstalled: 'Не установлен',
-      intro: (name: string) => `${name} — плагин из каталога Hermes. Установка включит его, затем здесь можно ввести учётные данные.`,
+      intro: (name: string) => `${name} — плагин из каталога Xinyuan. Установка включит его, затем здесь можно ввести учётные данные.`,
       disclosure: 'Раскрытие:',
       install: 'Установить',
       installing: 'Установка…',
       installed: (name: string) => `${name} установлен`,
       installedDetail: 'Введите учётные данные, чтобы подключить его.',
       installFailed: (name: string) => `Не удалось установить ${name}`,
-      lazyOff: 'Автоматическая установка плагинов отключена (security.allow_lazy_installs), поэтому Hermes не устанавливает его отсюда.',
+      lazyOff: 'Автоматическая установка плагинов отключена (security.allow_lazy_installs), поэтому Xinyuan не устанавливает его отсюда.',
       runCommand: 'Установите из терминала:',
     },
     search: 'Поиск в сообщениях...',
@@ -1907,7 +1917,7 @@ export const ruOverrides = {
     relayLink: {
       title: 'Team Gateway',
       badge: 'Токен бота не нужен',
-      intro: (platform: string) => `${platform} связывается с этим агентом через общий бот Hermes. Привяжите свой аккаунт ${platform} и напишите боту, чтобы говорить с агентом.`,
+      intro: (platform: string) => `${platform} связывается с этим агентом через общий бот Xinyuan. Привяжите свой аккаунт ${platform} и напишите боту, чтобы говорить с агентом.`,
       link: (platform: string) => `Привязать ${platform}`,
       linkAnother: (platform: string) => `Привязать ещё один аккаунт ${platform}`,
       linkedAccounts: 'Привязанные аккаунты',
@@ -2140,7 +2150,7 @@ export const ruOverrides = {
     failedImport: 'Не удалось импортировать профиль',
     failedExport: 'Не удалось экспортировать профиль',
     exportNeedsHost: name =>
-      `Браузер не может сохранить архив профиля. На хосте Hermes выполните: hermes profile export ${name}`,
+      `Браузер не может сохранить архив профиля. На хосте Xinyuan выполните: hermes profile export ${name}`,
     allProfiles: 'Все профили',
     showAllProfiles: 'Показать все профили',
     notServedHere: 'Здесь не обслуживается',
@@ -2150,8 +2160,8 @@ export const ruOverrides = {
     manageProfiles: 'Управлять профилями…',
     connectGateway: 'Управлять шлюзами…',
     fleet: {
-      localDevice: 'Это устройство (локальный бэкенд — установит Hermes, если его нет, иначе откроет новую сессию)',
-      installDeviceTitle: 'Установить Hermes на это устройство?',
+      localDevice: 'Это устройство (локальный бэкенд — установит Xinyuan, если его нет, иначе откроет новую сессию)',
+      installDeviceTitle: 'Установить Xinyuan на это устройство?',
       installDeviceDesc:
         'Xinyuan будет установлен локально, затем откроется новая сессия на этом компьютере. Установка не начнётся, пока вы не подтвердите.',
       installDeviceConfirm: 'Установить локально',
@@ -2481,7 +2491,8 @@ export const ruOverrides = {
       capabilities: 'Возможности',
       messaging: 'Сообщения',
       artifacts: 'Артефакты',
-      cron: 'Запланированные задачи'
+      cron: 'Запланированные задачи',
+      inbox: 'Входящие'
     },
     searchAria: 'Поиск сеансов',
     searchPlaceholder: 'Поиск сеансов…',
@@ -2667,24 +2678,18 @@ export const ruOverrides = {
       '/queue': 'Добавить, просмотреть, изменить, удалить, переместить или очистить запросы в очереди',
       '/steer': 'Добавить сообщение после следующего вызова инструмента без прерывания',
       '/goal': 'Задать постоянную цель, над которой Xinyuan работает до завершения',
-      '/heartbeat': 'Задать повторяющийся запрос для этого сеанса в состоянии простоя',
       '/refine': 'Проанализировать беседу и сохранить выводы в памяти или навыках',
       '/review': 'Запустить независимого субагента для проверки обсуждаемой работы',
       '/loop': 'Повторять запрос с заданным интервалом в этом сеансе',
       '/plan': 'Записать план реализации в Markdown в .hermes/plans/ без выполнения',
       '/moa': 'Выполнить запрос через Mixture of Agents, затем вернуть исходную модель',
-      '/subgoal': 'Добавить или изменить критерии активной цели',
       '/status': 'Показать состояние текущего сеанса',
-      '/egress': 'Показать состояние исходящего прокси Docker',
       '/context': 'Показать использование контекста, категории, статистику сжатия и скорость обработки',
       '/whoami': 'Показать права доступа к слеш-командам',
       '/profile': 'Переключить активный профиль Xinyuan',
-      '/codex-runtime': 'Переключить среду Codex app-server для моделей OpenAI/Codex',
       '/personality': 'Выбрать готовую личность',
-      '/battery': 'Переключить цветной индикатор батареи в строке состояния',
       '/timestamps': 'Переключить метки времени в сообщениях и /history',
       '/diff': 'Показать изменения Git в рабочем каталоге',
-      '/focus': 'Переключить вид только с запросом и итоговым ответом',
       '/yolo': 'Переключить YOLO — автоматически одобрять опасные команды',
       '/approvals': 'Показать или задать постоянный режим одобрения опасных команд',
       '/reasoning': 'Управлять уровнем и отображением рассуждений',
@@ -2702,8 +2707,6 @@ export const ruOverrides = {
       '/browser': 'Управлять браузером агента [connect|disconnect|status]',
       '/palette': 'Открыть палитру команд',
       '/usage': 'Показать расход токенов и лимиты; reset использует накопленный сброс лимита Codex',
-      '/subscription': 'Показать план Nous и изменить его в браузере',
-      '/topup': 'Показать баланс Nous и управлять оплатой',
       '/platform': 'Приостановить, возобновить или перечислить сбоящие платформы шлюза',
       '/version': 'Показать версию Xinyuan',
       '/debug': 'Отладочный отчёт (версии, ключи конфигурации, счётчики ошибок; без текста журналов): сначала уведомление о конфиденциальности; /debug upload делится ссылками',
@@ -3194,10 +3197,13 @@ export const ruOverrides = {
     limitThenWaitLarge: 'крупные модели приостановлены до сброса',
     percentUsed: percent => `${percent} использовано`,
     resetsIn: duration => `сброс через ${duration}`,
-    usageLevels: { free: 'Бесплатно', top_tier: 'Крупная' },
+    usageFree: 'Бесплатно',
+    usageBasis: model => `1× = цена ${model}`,
+    usageMultiplierTip: (multiplier, model) =>
+      `Расходует за запрос примерно в ${multiplier}× больше лимита тарифа, чем ${model}.`,
+    usageLessTip: model => `Расходует за запрос меньше лимита тарифа, чем ${model}.`,
     sectionRecommended: 'Рекомендуемые',
-    sectionOther: 'Другие модели',
-    largeFootnote: 'Крупные модели также расходуют месячный лимит крупных моделей.'
+    sectionOther: 'Другие модели'
   },
 
   modelVisibility: {
@@ -3288,6 +3294,12 @@ export const ruOverrides = {
       closeCommandCenter: 'Закрыть командный центр',
       openCommandCenter: 'Открыть командный центр',
       showTerminal: 'Показать терминал',
+      promptCacheLive: 'Кэш активен',
+      promptCacheCold: 'Кэш остыл',
+      promptCacheLiveTitle: until =>
+        `Кэш промпта активен до ${until} — следующее сообщение использует его, обойдётся дешевле и начнётся быстрее`,
+      promptCacheColdTitle: 'Кэш промпта остыл — следующее сообщение заново обработает весь промпт по полной цене',
+      togglePromptCache: 'Кэш промпта',
       hideTerminal: 'Скрыть терминал',
       gateway: 'Шлюз',
       backend: 'Бэкенд',
@@ -3803,10 +3815,11 @@ export const ruOverrides = {
   prompts: {
     gatewayDisconnected: 'Шлюз Xinyuan не подключён',
     sudoSendFailed: 'Не удалось отправить пароль sudo',
+    sudoRequestClosed: 'Команда больше не ждёт пароль. Запустите её снова.',
     secretSendFailed: 'Не удалось отправить секрет',
     sudoTitle: 'Пароль администратора',
     sudoDesc:
-      'Проверьте команду перед вводом пароля sudo. Пароль отправляется агенту, который её выполняет, и кэшируется на время сеанса.',
+      'Проверьте команду перед вводом пароля sudo. Xinyuan хранит его в памяти и передаёт sudo, а не модели, для этой команды и всех последующих команд sudo в этом сеансе. Вывод команды по-прежнему передаётся модели.',
     sudoCommandUnavailable: 'Агент не предоставил команду. Отмените запрос, если не можете проверить её в разговоре.',
     sudoInstallDesc:
       'Xinyuan нужен ваш пароль sudo, чтобы установить пакеты Bot Screen (TigerVNC + Xfce) на хосте шлюза. Он отправляется только на этот хост.',

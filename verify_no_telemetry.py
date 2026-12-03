@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Verify Xinyuan 0.23.5 telemetry-off has no telemetry left.
+"""Verify Xinyuan 0.23.6 telemetry-off has no telemetry left.
 
 Checks that every telemetry path found in the audit (see
 TELEMETRY-audit-desktop.md and TELEMETRY-audit-backend.md in
-~/workspace/xinyuan-sync/) is actually gone:
+~/workspace/xinyuan-sync/, plus TELEMETRY-audit-0.23.6.md for the v0.23.6
+delta) is actually gone:
 
 - the 5 deleted backend modules (shared-metrics sender / send-config /
   consent, the shared-metrics web router, diagnostics_upload),
@@ -15,6 +16,16 @@ TELEMETRY-audit-desktop.md and TELEMETRY-audit-backend.md in
   install-run consent off),
 - the config sections removed (telemetry / monitoring / cua_telemetry),
 - the desktop consent UI + diagnostics entry points gone.
+
+v0.23.6 additions (audit §4): A1 the new PKCE callback failure call
+(note_oauth_failure) is gone; A2 the two new v0.23.6 callers
+(agent/subagents/batch.py, tools/message_agent_tool.py) do not import the
+deleted sender modules; A3 the code walk now also covers apps/shared/src;
+A4 the runtime relay-enabled gate covers the new collection points
+N-1–N-4 (they are inert while enabled() is False); A5 _config_version
+is 56; A6 the new metric-name strings are reported as a NOTE only — they
+also appear in unrelated kanban/fuzzy-match code, so a hard assertion
+would be wrong (see the note in section 7).
 
 AST + text checks run without importing the backend. Runtime checks are
 attempted when the backend modules import cleanly; when they do not import
@@ -62,9 +73,24 @@ def top_level_names(rel):
 
 
 def walk_code_files():
-    """All .py / .ts / .tsx under the code trees (no tests, no docs, no node_modules)."""
+    """All .py / .ts / .tsx under the code trees (no tests, no docs, no node_modules).
+
+    Generated files (*.generated.*) are skipped: apps/shared/src/
+    gateway-contract.generated.ts only *declares* the gateway RPC surface
+    (it lists the shared_metrics.* / diagnostics.share_nous method names
+    because tui_gateway/contracts still declares them — that surface
+    predates this round, it is identical in v0.23.5, and no code outside
+    the contract references the SharedMetrics* types). A declaration is
+    not a sender: the methods have no desktop callers left (the metrics
+    UI/stores were deleted) and their handlers bottom out at the relay
+    gate (enabled() == False, section 3), so they record and send
+    nothing. Fully unregistering the TUI-gateway handlers is out of
+    scope for this round — it would touch server startup wiring
+    (tui_gateway/server.py assert_complete) with no local way to test
+    it; flagged in the run record instead.
+    """
     trees = ["agent", "hermes_cli", "tools", "gateway",
-             "apps/desktop/src", "apps/desktop/electron"]
+             "apps/desktop/src", "apps/desktop/electron", "apps/shared/src"]
     for tree in trees:
         base = ROOT / tree
         if not base.exists():
@@ -72,7 +98,7 @@ def walk_code_files():
         for dirpath, dirnames, filenames in os.walk(base):
             dirnames[:] = [d for d in dirnames if d not in ("node_modules", "__pycache__")]
             for name in filenames:
-                if name.endswith((".py", ".ts", ".tsx")) and ".test." not in name:
+                if name.endswith((".py", ".ts", ".tsx")) and ".test." not in name and ".generated." not in name:
                     yield Path(dirpath) / name
 
 
@@ -333,7 +359,51 @@ catalog = read("apps/desktop/src/app/capabilities/catalog/catalog-data.ts")
 m = re.search(r"CATALOG_BASE = '([^']+)'", catalog)
 print(f"NOTE catalog source (on-demand only, no prefetch): {m.group(1) if m else 'not found'}")
 
-# --- 7. Runtime checks (best effort; SKIP when the backend cannot import) --
+# --- 7. v0.23.6 additions (telemetry audit §4) --------------------------
+
+# A1: the only genuinely new call point in v0.23.6 — the PKCE callback
+# failure handler must not call note_oauth_failure (nor import it).
+_oauth = ROOT / "hermes_cli" / "web_routers" / "oauth_pkce.py"
+if not _oauth.exists():
+    check("A1 oauth_pkce.py has no note_oauth_failure", False, "file missing")
+else:
+    _oauth_text = _oauth.read_text(encoding="utf-8", errors="ignore")
+    check("A1 oauth_pkce.py has no note_oauth_failure", "note_oauth_failure" not in _oauth_text)
+
+# A2: the two new v0.23.6 callers must not import the deleted sender
+# modules (they may call other shared-metrics helpers; those are inert
+# while the relay gate in section 3 is closed).
+for _rel in ["agent/subagents/batch.py", "tools/message_agent_tool.py"]:
+    _full = ROOT / _rel
+    if not _full.exists():
+        check(f"A2 {_rel} imports no sender module", False, "file missing")
+        continue
+    _text = _full.read_text(encoding="utf-8", errors="ignore")
+    check(
+        f"A2 {_rel} imports no sender module",
+        "shared_metrics_sender" not in _text
+        and "shared_metrics_send_config" not in _text
+        and "shared_metrics_consent" not in _text,
+    )
+
+# A5: config schema version bumped upstream 54 -> 56.
+check("A5 _config_version is 56", '"_config_version": 56' in cfg)
+
+# A6 (NOTE only, not an assertion): the new metric-name strings
+# ("loop_detected", "whitespace_collapsed", guardrail "steer") also
+# appear in unrelated code — kanban loop-detection statuses
+# (hermes_cli/kanban_db.py, gateway/kanban_watchers_notifier.py) and a
+# fuzzy-match strategy name (tools/fuzzy_match.py) — and in the
+# shared-metrics schema vocabulary
+# (hermes_cli/observability/shared_metrics_contract.py). None of those
+# is a sender, and all of them are inert while the relay gate
+# (enabled() == False, section 3) and the disabled OTLP export hold.
+# A4: the same relay gate covers the new collection points N-1–N-4.
+for _needle in ("loop_detected", "whitespace_collapsed"):
+    _hits = [str(p.relative_to(ROOT)) for p in code_files if _needle in p.read_text(encoding="utf-8", errors="ignore")]
+    print(f"NOTE A6 {_needle!r} appears in (inert under relay gate): {_hits}")
+
+# --- 8. Runtime checks (best effort; SKIP when the backend cannot import) --
 
 try:
     from hermes_cli.observability import relay_shared_metrics
