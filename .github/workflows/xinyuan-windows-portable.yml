@@ -204,9 +204,9 @@ jobs:
           echo "--- venv --version after repair (must pass) ---"
           "$VENV_PY" -m hermes_cli.main --version
           echo "--- pm must recognise preinstalled tools (must all be True) ---"
-          "$VENV_PY" -c "from pm.install import installed_package; names=['chromium','cua-driver','uv','git','python','node']; print({n: bool(installed_package(n)) for n in names}); assert all(installed_package(n) for n in names)"
+          "$VENV_PY" -c "from pm.install import installed_package; names=['chromium','cua-driver','git','python','node']; print({n: bool(installed_package(n)) for n in names}); assert all(installed_package(n) for n in names)"
           echo "--- home must now point at the relocated store python ---"
-          RELOC_ROOT="$RELOC" "$VENV_PY" -c "import json, os; from pathlib import Path; reloc=Path(os.environ['RELOC_ROOT']); facts=json.loads((reloc/'data'/'tools'/'facts.json').read_text(encoding='utf-8-sig')); home=[l.split('=',1)[1].strip() for l in (reloc/'backend'/'venv'/'pyvenv.cfg').read_text().splitlines() if l.strip().startswith('home')][0]; expected=str(reloc/'data'/'tools'/facts['packages']['python']['entry']); print('home:', home); print('expected:', expected); assert os.path.normcase(home)==os.path.normcase(expected), 'pyvenv.cfg home does not match relocated store python'"
+          RELOC_ROOT="$RELOC" "$VENV_PY" -c "import json, os; from pathlib import Path; reloc=Path(os.environ['RELOC_ROOT']); facts=json.loads((reloc/'data'/'tools'/'facts.json').read_text(encoding='utf-8-sig')); home=[l.split('=',1)[1].strip() for l in (reloc/'backend'/'venv'/'pyvenv.cfg').read_text().splitlines() if l.strip().startswith('home')][0]; expected=str(reloc/'data'/'tools'/facts['packages']['python']['entry']); print('home:', home); print('expected:', expected); assert os.path.normcase(home)==os.path.normcase(expected), 'pyvenv.cfg home does not match relocated store python'; uv_entry=facts['packages']['uv']['entry']; assert (reloc/'data'/'tools'/uv_entry/'uv.exe').is_file(), 'store uv missing'; print('uv entry:', uv_entry)"
           echo "--- no downloads into the store during launch ---"
           find "$RELOC/data/tools" -type f | sort > "$RUNNER_TEMP/tools-after.txt"
           diff "$RUNNER_TEMP/tools-before.txt" "$RUNNER_TEMP/tools-after.txt" && echo "STORE-UNCHANGED"
