@@ -140,12 +140,21 @@ def _preinstall(staging_backend, staging_store, staging_home, version):
     _run_checked([bootstrap_python, "-m", "pm.cli", "install"],
                  cwd=staging_backend, env=env, timeout=3000, label="pm install")
 
+    # Prerequisites stage (install.ps1: Get-PinnedGit): a bare
+    # `pm install` never installs git -- source_install_packages()
+    # drops optional packages and Git.optional is True. Install it
+    # explicitly so the store matches a real install.ps1 machine
+    # (plus a facts.json row, which Get-PinnedGit does not write but
+    # only helps pm recognise the entry).
+    _run_checked([bootstrap_python, "-m", "pm.cli", "install", "git"],
+                 cwd=staging_backend, env=env, timeout=1200, label="pm install git")
+
     facts = json.loads((staging_store / "facts.json").read_text(encoding="utf-8-sig"))
     pkgs = facts.get("packages", {})
     tools = sorted((n, f.get("version", "")) for n, f in pkgs.items()
                    if isinstance(f, dict) and "entry" in f)
     print(f"store tools: {tools}")
-    for required in ("chromium", "cua-driver"):
+    for required in ("chromium", "cua-driver", "git"):
         if required not in pkgs:
             raise RuntimeError(f"pm install did not install required default {required}")
     py_entry = pkgs["python"]["entry"]
