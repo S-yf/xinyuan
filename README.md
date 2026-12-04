@@ -65,7 +65,7 @@ for the separate MSIX/App Installer package and its update ownership.
 | --- | --- |
 | **上游仓库** | [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) |
 | **上游作者** | [Nous Research](https://nousresearch.com) |
-| **上游版本** | 上游正式版 **`v0.23.6`**（2026-11-28，提交 `a428f534`）；v0.23.4-xinyuan.1 基于上游 v0.23.4（提交 `8fc03744`）；旧版 v0.23.0-xinyuan.1 基于上游 `main` @ 2026-11-06（提交 `90d6b98f`） |
+| **上游版本** | 上游正式版 **`v0.23.6`**（2026-12-02，提交 `a6d60eda`）；v0.23.4-xinyuan.1 基于上游 v0.23.4（提交 `8fc03744`）；旧版 v0.23.0-xinyuan.1 基于上游 `main` @ 2026-11-06（提交 `90d6b98f`） |
 | **开源协议** | MIT License |
 | **原始版权** | Copyright (c) 2025 Nous Research |
 
