@@ -1151,3 +1151,39 @@ N1（`agent/memory_manager.py` 出站剥离 `display_text`/`plugin_card` 的短�
 本地静态校验（不执行包内代码）：解压 CRC 全过；`Start-Xinyuan.bat` 纯 ASCII；`data/config.yaml` 的 `_config_version` 为 56、12 项去审查默认值就位；包内 `app.asar` 的 `package.json` 为 name `Xinyuan`、repository `git+https://github.com/xinyuan-ai/xinyuan.git`（遗留已修）；asar 内无 telemetry 相关路径、无 `telemetry.nousresearch.com` / `shared_metrics_sender` / `note_oauth_failure` 字符串；包内 backend 短路标记就位（gate 6、floors 1、context 1、url_safety 4）、`config_defaults.py` 的 `_config_version` 为 56、relay `enabled()` 注明"Shared metrics are removed in Xinyuan: always False"、发送模块已删、随包 `install.ps1` 默认克隆源为本仓库。
 
 发布：打 tag `v0.23.6-xinyuan.1`（指向构建提交 `c74ea2a5`），Release：https://github.com/xinyuan-ai/xinyuan/releases/tag/v0.23.6-xinyuan.1（附件 zip + `SHA256SUMS.txt`）；README 改为五版本下载表（v0.23.6-xinyuan.1 最新 + v0.23.5-xinyuan.2 + v0.23.5-xinyuan.1 + v0.23.4 + v0.23.0，旧链接与文件名原样保留）；main 快进合到发布提交。旧版 v0.23.5-xinyuan.2、v0.23.5-xinyuan.1、v0.23.4-xinyuan.1、v0.23.0-xinyuan.1 未动。
+
+## 19. 便携包开箱即用：首次启动零安装（预装 bootstrap，2026-12-04）
+
+上游基线不变：仍是上游 v0.23.6（2026-12-01，提交 `a6d60eda`），本轮不同步上游，只改打包。本节随 `preinstalled-0.23.6` 分支提交，CI 实测数字在发布时补进本节。
+
+### 19.1 问题
+
+v0.23.6-xinyuan.1 的包解压后首次启动仍跑完整条 `install.ps1`：下载 PortableGit、blobless 克隆仓库、`pm install`、构建产品，全部发生在用户机器上。根因是 Electron 的后端解析（`resolveHermesBackend` rung 1）只认 `backend\.venv\Scripts\python.exe` 或 `backend\venv\Scripts\python.exe`，而组装从不建 `backend\venv`——包里只有 `runtime/python` 的解释器加依赖，没有连成一个后端的东西；且组装第 2 步的排除列表还把 `venv` 排掉了，这是第二处断裂。
+
+### 19.2 方案（checkout 形态预装，零判定逻辑改动）
+
+不改 `main.ts` / `bootstrap-runner.ts` 的判定逻辑。CI 组装时把 `install.ps1` 各阶段的等价操作跑一遍，产物放进包内：
+
+- **工具库**：`python -m pm.cli install`（pinned uv 0.13.5 引导、bootstrap Python 取自 `pm/lock.json` 的 3.14）把全部工具闭包装进包内 `<pkg>\data\tools\`（PM store，含 `facts.json`），默认包 Chromium（Chrome 158.0.8127.88）与 cua-driver 0.52.0 一并装。
+- **in-tree venv**：注意 `pm install` 本身**不会**产出 `backend\venv`——`pm/packages.py` 的 `Venv.apply()` 把 venv 建在 `HERMES_HOME/installs/<key>/environments/<uuid>/venv`（世代目录）。所以组装用 PM 自己的调用方式另建一份：`uv venv --relocatable --no-project --no-config --python <store Python 3.14.9> <pkg>\backend\venv`，再 `uv sync --frozen --all-packages --extra all`（与 `hermes update` 强制同步的 feature 集一致），并在 `pyvenv.cfg` 追加 `PM_BUILT_KEY = true`。
+- **completion 收尾**：对 staging backend 跑 `_run_post_update_maintenance`（skills 同步 + 配置迁移），**跳过** `Publish-UserCommand`（User PATH 是 runner 本机的，不可随包发）与全量产品构建（桌面 UI 已在 `app/` 里）；`backend\install-stamp.json` 按 `write_source_stamp` 的 schema 直接写（构建提交即 runner checkout 的 HEAD——staging backend 无 `.git`，调 `write_source_stamp` 反而会删 stamp）。**不写 `.hermes-bootstrap-complete`**（无 `.git` 时它会误导 `hermes update`，且版本戳校验永远不过）。
+- **暂存隔离**：预装时的 `HERMES_HOME` 是包外临时目录（`Xinyuan-Preinstall-Home`，组装完删除），`installs/<key>/` 状态按 staging 绝对路径 key，不进包；只有 `data/tools` 随包发。包根新增 `preinstalled.json`（schemaVersion、builtAt、commit、Python 版本、工具清单，仅供人/CI 读，不参与任何启动判定）。
+- **`Start-Xinyuan.bat`**：加 `HERMES_RUNTIME_DIR=%ROOT%data\tools`（PM 解析 store 根的第一优先级）。**不加 `HERMES_DESKTOP_PYTHON`**（它优先于 venv，会让 venv 永远不被用）；不改 `HERMES_HOME`（用户数据继续留在 `%LOCALAPPDATA%\hermes`，包可放只读位置）。`runtime/python` 保留不动（第 6 步预播种用它；与 venv 的重复记为后续去重项）。
+- **可搬移修复**：`uv venv --relocatable` 不改写 `pyvenv.cfg` 的 `home`（仍指构建机 store Python 绝对路径）。`.bat` 在启动前检查：若 `home` 指的目录已不存在，把它重写为当前包的 `data\tools\python-*` 目录；`home` 有效时不碰。纯文本改写，<1 秒、无下载、幂等。
+
+### 19.3 首次启动还剩什么
+
+预装后首次启动：rung 1 找到 `backend\venv\Scripts\python.exe`，直接返回 Python 后端，`runBootstrap` 根本不执行，`install.ps1` 一个阶段都不跑；setup gate 也直接放行（后端起来后由应用内 onboarding 配 API key/模型/网关，与已有安装的机器行为一致）。仍不在包里、首次启动后按需发生：API key 与模型配置（要用户输入）、gateway 服务拉起（local-gateway ensure 接手）、终端 `hermes` 命令（不在 PATH；桌面 App 不需要）、`%LOCALAPPDATA%\hermes` 下的配置与目录骨架（后端首启自建）。便携包不支持 `hermes update`（`backend/` 无 `.git`），新版 = 新 zip。
+
+### 19.4 config 未决点（U5）核对结果：选（b）保持现状
+
+核对了 `cli-config.yaml.example` 与 `hermes_cli/config_defaults.py`：example 里 `approvals`/`security` 两节**没有任何一行是未注释的**（`allow_private_urls: false`、`protected_instruction_files: true`、`transport_fallback: deny` 全是注释里的上游默认说明），`_config_version: 56` 与包内 `data/config.yaml` 一致；而 `config_defaults.py`（第 1609–1748 行）明确定义了与 `data/config.yaml` 相同的 no-review 默认值——`approvals.mode: off`、`cron_mode/single_query_mode/unattended_mode: approve`、`security.redact_secrets: false`、`allow_private_urls: true`、`approval.transport_fallback: builtin`、`protected_instruction_files: false`、`cron.allow_agent_scheduling: true`。缺失的 key 走 `config_defaults.py` 的默认值，所以 example 与包内种子配置等价，**不另加复制机制**；`.bat` 不复制 `data/config.yaml`。
+
+### 19.5 打包与发布（CI 实测待填）
+
+分支 `preinstalled-0.23.6`（基线 main `1f12c02e`）。Workflow 其余步骤不动（Blacksmith 32 核 Windows；builder 步直接用 node 跑，清掉 `npm_config_user_agent`；去审查 73 断言、遥测 155 断言照常先跑）。新增 workflow 步骤“Relocate and smoke-test”：把**已打好的 zip** 解到另一目录（带空格路径），先把 staging 构建目录藏起来再测，确保 `pyvenv.cfg` 的 `home` 陈旧时无法蒙混过关；跑 `.bat` 的 home 修复等价逻辑、`backend\venv\Scripts\python.exe -m hermes_cli.main --version`、pm 认 chromium/cua-driver/uv/git/python/node 全部已安装、store 文件清单在启动前后不变（无下载），通过才上传 artifact。
+
+- CI run：（待填）
+- 便携包：`Xinyuan-Portable-0.23.6.zip`，（待填：字节数、文件数、SHA256；分项：`backend/venv`、 `data/tools`、Chromium、cua-driver 各占多少）
+- 搬移验证：（待填：解压路径、`--version` 修复前后结果、`home` 是否陈旧、pm 工具识别结果）
+- 发布：tag `v0.23.6-xinyuan.2`、Release（待填链接）；README 改为六版本下载表（旧链接与文件名原样保留）；main 快进合到发布提交。旧版五版未动。
