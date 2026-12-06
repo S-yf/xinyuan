@@ -30,7 +30,7 @@ jobs:
           Write-Output "sha256=$hash (expected e24f1b0a0a8686e602abfb26e65f3106efe7cdff5ef65fef662d229edb9ef30c)"
           if ($len -ne 1502216192) { throw 'size mismatch' }
           if ($hash -ne 'E24F1B0A0A8686E602ABFB26E65F3106EFE7CDFF5EF65FEF662D229EDB9EF30C') { throw 'sha256 mismatch' }
-      - name: Reproduce on Chinese path (C:) and D: if present
+      - name: "Reproduce on Chinese path (C:) and D: if present"
         shell: powershell
         run: |
           $ErrorActionPreference = 'Continue'
