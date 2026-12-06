@@ -35,6 +35,11 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'
           $zip = "$env:RUNNER_TEMP\Xinyuan-Portable-0.23.6.zip"
+          # Build Chinese dir names from char codes: the workflow file is
+          # read as ANSI by PowerShell 5.1, so literal non-ASCII text in
+          # the script itself would mojibake and break parsing.
+          $zhTest = -join ([char]0x4E2D,[char]0x6587,[char]0x8DEF,[char]0x5F84,[char]0x6D4B,[char]0x8BD5)
+          $zhTest2 = -join ([char]0x4E2D,[char]0x6587,[char]0x6D4B,[char]0x8BD5)
           function Test-PackageAt($dest) {
             Write-Output "===== testing $dest ====="
             if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
@@ -62,9 +67,9 @@ jobs:
             Get-ChildItem "$env:LOCALAPPDATA\hermes\logs" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 5 Name, LastWriteTime | Format-Table -AutoSize
             Stop-Process -Name Xinyuan -Force -ErrorAction SilentlyContinue
           }
-          Test-PackageAt "$env:RUNNER_TEMP\中文路径测试\Xinyuan-Portable"
+          Test-PackageAt (Join-Path $env:RUNNER_TEMP "$zhTest\Xinyuan-Portable")
           if (Test-Path D:\) {
-            Test-PackageAt 'D:\中文测试\Xinyuan-Portable'
+            Test-PackageAt (Join-Path 'D:\' "$zhTest2\Xinyuan-Portable")
           } else {
             Write-Output 'D: drive not present on this runner; D: path test skipped'
           }
