@@ -21,11 +21,12 @@ Use any model you want — [Nous Portal](https://portal.nousresearch.com), OpenR
 ## 一、下载安装（普通用户看这里）
 
 1. 打开 **[Releases 下载页](https://github.com/xinyuan-ai/xinyuan/releases/latest)**
-2. 下载最新版（七个版本都保留，旧版地址不变）：
+2. 下载最新版（八个版本都保留，旧版地址不变）：
 
 | 版本 | 上游基线 | 下载 | 大小 |
 | --- | --- | --- | --- |
-| **v0.23.6-xinyuan.3**（最新） | 上游 v0.23.6（2026-12-01） | [Xinyuan-Portable-0.23.6.zip](https://github.com/xinyuan-ai/xinyuan/releases/download/v0.23.6-xinyuan.3/Xinyuan-Portable-0.23.6.zip) | 约 1433 MB |
+| **v0.23.6-xinyuan.4**（最新） | 上游 v0.23.6（2026-12-01） | [Xinyuan-Portable-0.23.6.zip](https://github.com/xinyuan-ai/xinyuan/releases/download/v0.23.6-xinyuan.4/Xinyuan-Portable-0.23.6.zip) | 约 1433 MB |
+| v0.23.6-xinyuan.3 | 上游 v0.23.6（2026-12-01） | [Xinyuan-Portable-0.23.6.zip](https://github.com/xinyuan-ai/xinyuan/releases/download/v0.23.6-xinyuan.3/Xinyuan-Portable-0.23.6.zip) | 约 1433 MB |
 | v0.23.6-xinyuan.2 | 上游 v0.23.6（2026-12-01） | [Xinyuan-Portable-0.23.6.zip](https://github.com/xinyuan-ai/xinyuan/releases/download/v0.23.6-xinyuan.2/Xinyuan-Portable-0.23.6.zip) | 约 1433 MB |
 | v0.23.6-xinyuan.1 | 上游 v0.23.6（2026-12-01） | [Xinyuan-Portable-0.23.6.zip](https://github.com/xinyuan-ai/xinyuan/releases/download/v0.23.6-xinyuan.1/Xinyuan-Portable-0.23.6.zip) | 约 642 MB |
 | v0.23.5-xinyuan.2 | 上游 v0.23.5（2026-11-28） | [Xinyuan-Portable-0.23.5.zip](https://github.com/xinyuan-ai/xinyuan/releases/download/v0.23.5-xinyuan.2/Xinyuan-Portable-0.23.5.zip) | 约 640 MB |
@@ -34,7 +35,7 @@ Use any model you want — [Nous Portal](https://portal.nousresearch.com), OpenR
 | v0.23.0-xinyuan.1 | 上游 v0.23.0 | [Xinyuan-Portable-0.23.0.zip](https://github.com/xinyuan-ai/xinyuan/releases/download/v0.23.0-xinyuan.1/Xinyuan-Portable-0.23.0.zip) | 约 284 MB |
 
    SHA256 校验见各版本 Release 里附带的 `SHA256SUMS.txt`。
-   v0.23.6-xinyuan.3 修复了 v0.23.6-xinyuan.2 在中文路径下打不开的问题（见 [`CHANGES.zh-CN.md`](CHANGES.zh-CN.md) 第 20 节）；v0.23.6-xinyuan.2 用户请直接用新版。直接双击 `app\Xinyuan.exe` 仍会走 bootstrap 安装流程，务必双击 `Start-Xinyuan.bat` 启动。
+   v0.23.6-xinyuan.4 修复了 v0.23.6-xinyuan.3 网关启动即退出的问题（见 [`CHANGES.zh-CN.md`](CHANGES.zh-CN.md) 第 21 节）；v0.23.6-xinyuan.3 用户请直接用新版。直接双击 `app\Xinyuan.exe` 仍会走 bootstrap 安装流程，务必双击 `Start-Xinyuan.bat` 启动。
 3. 解压到任意位置（桌面、D 盘都行，**路径可以带中文和空格**）
 4. 双击文件夹里的 **`Start-Xinyuan.bat`**
 5. 第一次启动会弹出配置窗口：**填 API 密钥，再添加一个或多个模型**。
