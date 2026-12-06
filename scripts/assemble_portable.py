@@ -459,7 +459,10 @@ def main():
         "REM store Python path; rewrite home to this package's store Python dir.\r\n"
         "REM Only rewrites when the recorded home no longer exists: <1s, no download.\r\n"
         "REM (uv venv --relocatable does not rewrite home on move.)\r\n"
-        "powershell -NoProfile -NonInteractive -Command \"$cfg='%ROOT%backend\\venv\\pyvenv.cfg'; if (Test-Path $cfg) { $h=''; foreach ($l in Get-Content $cfg) { if ($l -match '^\\s*home\\s*=\\s*(.+?)\\s*$') { $h=$Matches[1].Trim() } }; if ($h -and -not (Test-Path $h)) { $py=''; foreach ($d in Get-ChildItem '%ROOT%data\\tools\\python-*' -Directory -ErrorAction SilentlyContinue) { $py=$d.FullName; break }; if ($py) { (Get-Content $cfg) -replace '^\\s*home\\s*=.*$', ('home = ' + $py) | Set-Content $cfg } } }\" 2>nul\r\n"
+        "REM A Python helper does the rewrite in UTF-8: PowerShell 5.1\r\n"
+        "REM Set-Content writes the system ANSI code page, which corrupts\r\n"
+        "REM non-ASCII paths because CPython reads pyvenv.cfg as UTF-8.\r\n"
+        "\"%ROOT%runtime\\python\\python.exe\" \"%ROOT%backend\\scripts\\fix-venv-home.py\" >nul 2>&1\r\n"
         "start \"\" \"%ROOT%app\\Xinyuan.exe\"\r\n"
         "endlocal\r\n"
     )

@@ -1192,3 +1192,29 @@ v0.23.6-xinyuan.1 的包解压后首次启动仍跑完整条 `install.ps1`：下
 - 搬移验证（run 47278245906 第 19 步）：解压到 `C:\runner\_work\_temp\relocated check\Xinyuan-Portable`（带空格路径；staging 目录先藏起）。`pyvenv.cfg home` 确认陈旧（指构建机绝对路径）；修复前 `--version` rc=103 失败；修复后 `home` 改为搬移后路径，`--version` 通过（`Xinyuan Agent v0.23.6`、`Python: 3.14.9`）；pm 认 chromium/cua-driver/git/python/node 全部 True；uv 条目经 `facts.json` 核对在位；store 文件清单在启动前后一致（`STORE-UNCHANGED`，无下载）；`install-stamp.json`、`preinstalled.json`、`facts.json` 在位；无 `.hermes-bootstrap-complete`、无 `backend/.git`。
 - 本地静态校验（不执行包内代码）：解压 CRC 全过；SHA256 与 `SHA256SUMS.txt` 一致；`Start-Xinyuan.bat` 纯 ASCII（含 `HERMES_RUNTIME_DIR`、无 `HERMES_DESKTOP_PYTHON`）；`data/config.yaml` 的 `_config_version` 为 56、12 项去审查默认值就位；`backend/venv/Scripts/python.exe` 在位；`pyvenv.cfg` 含 `relocatable = true` 与 `PM_BUILT_KEY = true`；`preinstalled.json`（Python 3.14.9+20261021，10 个工具，venv stamp 在位）；`install-stamp.json`（commit `7f0f608b`、branch `preinstalled-0.23.6`、payload `bootstrap`）；`facts.json` 的 env 值用 `{{store}}` 模板（可搬移）；asar 内无 `telemetry.nousresearch.com` / `shared_metrics_sender` / `note_oauth_failure` 字符串，`package.json` 为 name `Xinyuan`、repository 指本仓库。已知遗留：venv 内 `__editable___hermes_agent_0_0_0_finder.py` 含 staging 绝对路径（91 处），但其 `_find_spec` 对不存在的候选返回 None、搬移后实测导入正常，留用不删（它是无 PYTHONPATH 时的导入回退）。
 - 发布：main 快进合到分支头（本文档提交）；打 tag `v0.23.6-xinyuan.2`（指向合入后的 main 头；便携包由构建提交 `7f0f608b` 的 run 47278245906 产出，见上），Release：https://github.com/xinyuan-ai/xinyuan/releases/tag/v0.23.6-xinyuan.2；README 改为六版本下载表（v0.23.6-xinyuan.2 最新 + v0.23.6-xinyuan.1 + v0.23.5-xinyuan.2 + v0.23.5-xinyuan.1 + v0.23.4 + v0.23.0，旧链接与文件名原样保留）。旧版 v0.23.6-xinyuan.1、v0.23.5-xinyuan.2、v0.23.5-xinyuan.1、v0.23.4-xinyuan.1、v0.23.0-xinyuan.1 未动。
+
+## 20. 中文路径/盘符搬移修复：pyvenv.cfg home 重写改走 UTF-8 Python（2026-12-06）
+
+### 20.1 用户反馈与复现
+
+- 用户 2026-12-06 反馈：v0.23.6-xinyuan.2 打不开，一直报错。确认：双击 `Start-Xinyuan.bat` 打开，解压到 D 盘，路径里有中文。
+- 上轮搬移验证只覆盖了带空格路径、且构建与搬移目录同在 C 盘；不同盘符与中文路径明确未覆盖，用户正好踩中这两点。
+- Runner 复现（run [47632279977](https://github.com/xinyuan-ai/xinyuan/actions/runs/47632279977)，复现 workflow）：把已发布的 v0.23.6-xinyuan.2 解压到 `C:\runner\_work\_temp\中文路径测试\Xinyuan-Portable`，双击等价运行 `Start-Xinyuan.bat`，抓到真实报错。
+
+### 20.2 根因
+
+- `.bat` 的 home 修复用的是 PowerShell 5.1 一行命令，`Set-Content` 不带 `-Encoding` 时按系统 ANSI 代码页写文件；CPython 读 `pyvenv.cfg` 按 UTF-8。
+- Runner（en-US，ANSI=Windows-1252）实测：重写后的 `home` 行中文字符全部变成 `0x3F`（`?`）：`home = C:\runner\_work\_temp\??????\Xinyuan-Portable\data\tools\python-3.14.9+20261021-win32-x64`；`backend\venv\Scripts\python.exe -m hermes_cli.main --version` 报错 `did not find executable at '...\??????\...\python.exe': The filename, directory name, or volume label syntax is incorrect.`，rc=103。后端起不来，应用打开即报错。
+- 用户机器（zh-CN Windows，ANSI=GBK）同理：`Set-Content` 会写 GBK 字节，CPython 按 UTF-8 解码失败，venv 同样损坏。内嵌 `runtime\python\python.exe` 从中文路径直接运行正常（对照 rc=0），问题只在 `pyvenv.cfg` 的重写编码。
+- 另：Runner 上只有 C 盘、没有 D: 盘，盘符切换无法在 runner 上实测；修法本身不依赖盘符（见 20.3）。
+
+### 20.3 修法
+
+- 新增 `scripts/fix-venv-home.py`（纯标准库）：包根目录由脚本自身位置推导（`backend/scripts/` 的父目录），不经过 cmd/PowerShell 的字符串传递；`pyvenv.cfg` 按 UTF-8 读、UTF-8（无 BOM）写；只在 `home` 指的目录不存在时重写，优先选含 `python.exe` 的 `data/tools/python-*` 目录；静默、<1 秒、幂等、永不让启动失败（任何异常都吞掉、exit 0）。
+- `Start-Xinyuan.bat` 改为调内嵌 Python 跑该脚本：`"%ROOT%runtime\python\python.exe" "%ROOT%backend\scripts\fix-venv-home.py" >nul 2>&1`，不再用 PowerShell 一行命令。`.bat` 仍为纯 ASCII。
+- Workflow 搬移验证改写：解压到中文+空格路径（`$RUNNER_TEMP\中文路径测试 Xinyuan-Portable`，D: 盘存在时另测 `D:\中文测试\Xinyuan-Portable`），跑真实的 `Start-Xinyuan.bat`（不再用镜像修复逻辑），再核对 `pyvenv.cfg` 为合法 UTF-8、`home` 指到搬移后的 store Python、venv `--version` 通过、pm 认全部工具、store 无下载。另：workflow 脚本本身必须保持纯 ASCII（PowerShell 5.1 按 ANSI 读 runner 下发的 .ps1，中文路径一律用 `[char]` 码位拼接——复现 workflow 第一轮就是这么被 mojibake 搞垮解析的）。
+- 不动项：去审查、遥测全关、脱敏保留、C1 保留、默认简体中文、全预装思路、`.bat` 仍为入口；直接双击 `app\Xinyuan.exe` 仍走 bootstrap 的已知缺口本轮不修，README 已写双击 `.bat` 启动。
+
+### 20.4 打包与发布
+
+（构建与发布结果待补）

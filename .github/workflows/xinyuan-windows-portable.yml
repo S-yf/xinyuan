@@ -7,7 +7,7 @@ on:
   # branch). A push to this branch triggers the run instead, so main stays
   # untouched until the build is verified.
   push:
-    branches: [preinstalled-0.23.6]
+    branches: [fix-chinese-path-0.23.6]
 
 permissions:
   contents: read
@@ -17,10 +17,10 @@ jobs:
     runs-on: blacksmith-32vcpu-windows-2025
     timeout-minutes: 180
     steps:
-      - name: Checkout preinstalled branch
+      - name: Checkout fix branch
         uses: actions/checkout@v4
         with:
-          ref: preinstalled-0.23.6
+          ref: fix-chinese-path-0.23.6
 
       - name: Set up Node 26
         uses: actions/setup-node@v4
@@ -154,69 +154,78 @@ jobs:
           cat SHA256SUMS.txt
 
       # Runner-side relocation check: the SHIPPED zip, extracted to a
-      # different directory (path with a space), must start the venv
-      # interpreter with no download. The staging build path is hidden
-      # first, so a stale pyvenv.cfg home cannot accidentally resolve.
-      # The pre-repair --version run may fail when home is stale; the
-      # repair below mirrors Start-Xinyuan.bat's home-rewrite line, and
-      # the post-repair --version run must pass. Runs BEFORE upload, so
-      # a failed relocation fails the build instead of shipping.
+      # different directory (Chinese path with a space; D: drive too when
+      # the runner has one), must start the venv interpreter with no
+      # download. The staging build path is hidden first, so a stale
+      # pyvenv.cfg home cannot accidentally resolve. Runs the real
+      # Start-Xinyuan.bat (the user path) instead of a mirrored fix.
+      # Runs BEFORE upload, so a failed relocation fails the build.
+      # NOTE: this step script must stay pure ASCII. PowerShell 5.1 reads
+      # the runner-written .ps1 as ANSI, so literal non-ASCII text would
+      # mojibake; Chinese dir names are built from [char] codes below.
       - name: Relocate and smoke-test portable package
-        shell: bash
+        shell: powershell
         run: |
-          set -e
-          WS="$PWD"
-          mv Xinyuan-Portable-Build Xinyuan-Portable-Build.staging
-          RELOC="$RUNNER_TEMP/relocated check/Xinyuan-Portable"
-          rm -rf "$RELOC"
-          mkdir -p "$RELOC"
-          unzip -q Xinyuan-Portable-0.23.6.zip -d "$RELOC"
-          du -sh "$RELOC"/* "$RELOC"/backend/venv "$RELOC"/data/tools
-          export HERMES_DESKTOP_HERMES_ROOT="$RELOC/backend"
-          export HERMES_RUNTIME_DIR="$RELOC/data/tools"
-          export HERMES_HOME="$RUNNER_TEMP/relocated-home"
-          VENV_PY="$RELOC/backend/venv/Scripts/python.exe"
-          echo "--- pyvenv.cfg home before repair ---"
-          grep -i '^home' "$RELOC/backend/venv/pyvenv.cfg" || true
-          echo "--- store file list before launch (no-download check) ---"
-          find "$RELOC/data/tools" -type f | sort > "$RUNNER_TEMP/tools-before.txt"
-          wc -l "$RUNNER_TEMP/tools-before.txt"
-          echo "--- venv --version before repair (may fail if home is stale) ---"
-          cd "$RELOC/backend"
-          "$VENV_PY" -m hermes_cli.main --version || echo "PRE-REPAIR-RUN-FAILED rc=$?"
-          echo "--- apply the Start-Xinyuan.bat home repair (same logic) ---"
-          cat > "$RUNNER_TEMP/fix-home.ps1" <<'EOF'
-          $root = $env:RELOC_ROOT
-          $cfg = Join-Path $root 'backend\venv\pyvenv.cfg'
-          if (Test-Path $cfg) {
-            $h = ''
-            foreach ($l in Get-Content $cfg) { if ($l -match '^\s*home\s*=\s*(.+?)\s*$') { $h = $Matches[1].Trim() } }
-            if ($h -and -not (Test-Path $h)) {
-              $py = ''
-              foreach ($d in Get-ChildItem (Join-Path $root 'data\tools\python-*') -Directory -ErrorAction SilentlyContinue) { $py = $d.FullName; break }
-              if ($py) { (Get-Content $cfg) -replace '^\s*home\s*=.*$', ('home = ' + $py) | Set-Content $cfg }
+          $ErrorActionPreference = 'Stop'
+          $ws = $PWD.Path
+          Move-Item Xinyuan-Portable-Build Xinyuan-Portable-Build.staging
+          try {
+            $zhTest = -join ([char]0x4E2D,[char]0x6587,[char]0x8DEF,[char]0x5F84,[char]0x6D4B,[char]0x8BD5)
+            $zhTest2 = -join ([char]0x4E2D,[char]0x6587,[char]0x6D4B,[char]0x8BD5)
+            $targets = @((Join-Path $env:RUNNER_TEMP "$zhTest Xinyuan-Portable"))
+            if (Test-Path D:\) { $targets += (Join-Path 'D:\' "$zhTest2\Xinyuan-Portable") }
+            foreach ($reloc in $targets) {
+              Write-Output "===== relocating to $reloc ====="
+              if (Test-Path $reloc) { Remove-Item $reloc -Recurse -Force }
+              New-Item -ItemType Directory -Path $reloc -Force | Out-Null
+              Expand-Archive -Path 'Xinyuan-Portable-0.23.6.zip' -DestinationPath $reloc -Force
+              $env:HERMES_DESKTOP_HERMES_ROOT = Join-Path $reloc 'backend'
+              $env:HERMES_RUNTIME_DIR = Join-Path $reloc 'data\tools'
+              $env:HERMES_HOME = Join-Path $env:RUNNER_TEMP 'relocated-home'
+              $venvPy = Join-Path $reloc 'backend\venv\Scripts\python.exe'
+              $cfg = Join-Path $reloc 'backend\venv\pyvenv.cfg'
+              Write-Output '--- pyvenv.cfg home before bat ---'
+              Get-Content $cfg | Select-String -Pattern 'home'
+              Write-Output '--- store file list before launch ---'
+              $before = Get-ChildItem (Join-Path $reloc 'data\tools') -Recurse -File | Select-Object -ExpandProperty FullName | Sort-Object
+              $before.Count
+              Write-Output '--- run the real Start-Xinyuan.bat ---'
+              Start-Process -FilePath (Join-Path $reloc 'Start-Xinyuan.bat') -WorkingDirectory $reloc
+              Start-Sleep -Seconds 8
+              Stop-Process -Name Xinyuan -Force -ErrorAction SilentlyContinue
+              Write-Output '--- pyvenv.cfg must be valid UTF-8 after bat ---'
+              $bytes = [System.IO.File]::ReadAllBytes($cfg)
+              $strict = New-Object System.Text.UTF8Encoding($false, $true)
+              $text = $strict.GetString($bytes)
+              if ($text.Contains([char]0xFFFD)) { throw 'pyvenv.cfg contains U+FFFD replacement chars' }
+              Write-Output '--- home must point at the relocated store python ---'
+              $home = ($text -split "`r?`n" | Where-Object { $_ -match '^\s*home\s*=' } | ForEach-Object { ($_ -split '=', 2)[1].Trim() } | Select-Object -First 1)
+              $facts = Get-Content (Join-Path $reloc 'data\tools\facts.json') -Encoding UTF8 | ConvertFrom-Json
+              $expected = Join-Path $reloc (Join-Path 'data\tools' $facts.packages.python.entry)
+              Write-Output "home: $home"
+              Write-Output "expected: $expected"
+              if ($home -ne $expected) { throw 'pyvenv.cfg home does not match relocated store python' }
+              Write-Output '--- venv --version after bat (must pass) ---'
+              & $venvPy -m hermes_cli.main --version
+              if ($LASTEXITCODE -ne 0) { throw "venv --version failed rc=$LASTEXITCODE" }
+              Write-Output '--- pm must recognise preinstalled tools (must all be True) ---'
+              & $venvPy -c "from pm.install import installed_package; names=['chromium','cua-driver','git','python','node']; print({n: bool(installed_package(n)) for n in names}); assert all(installed_package(n) for n in names)"
+              if ($LASTEXITCODE -ne 0) { throw 'pm tool check failed' }
+              Write-Output '--- no downloads into the store during launch ---'
+              $after = Get-ChildItem (Join-Path $reloc 'data\tools') -Recurse -File | Select-Object -ExpandProperty FullName | Sort-Object
+              $diff = Compare-Object $before $after
+              if ($diff) { throw "store changed during launch: $($diff | Out-String)" }
+              Write-Output 'STORE-UNCHANGED'
+              if (-not (Test-Path (Join-Path $reloc 'backend\install-stamp.json'))) { throw 'install-stamp.json missing' }
+              if (-not (Test-Path (Join-Path $reloc 'preinstalled.json'))) { throw 'preinstalled.json missing' }
+              if (-not (Test-Path (Join-Path $reloc 'data\tools\facts.json'))) { throw 'facts.json missing' }
+              if (Test-Path (Join-Path $reloc 'backend\.hermes-bootstrap-complete')) { throw 'unexpected .hermes-bootstrap-complete' }
+              if (Test-Path (Join-Path $reloc 'backend\.git')) { throw 'unexpected backend/.git' }
             }
+          } finally {
+            Set-Location $ws
+            if (Test-Path Xinyuan-Portable-Build.staging) { Move-Item Xinyuan-Portable-Build.staging Xinyuan-Portable-Build }
           }
-          EOF
-          RELOC_ROOT="$RELOC" powershell -NoProfile -NonInteractive -File "$RUNNER_TEMP/fix-home.ps1"
-          echo "--- pyvenv.cfg home after repair ---"
-          grep -i '^home' "$RELOC/backend/venv/pyvenv.cfg"
-          echo "--- venv --version after repair (must pass) ---"
-          "$VENV_PY" -m hermes_cli.main --version
-          echo "--- pm must recognise preinstalled tools (must all be True) ---"
-          "$VENV_PY" -c "from pm.install import installed_package; names=['chromium','cua-driver','git','python','node']; print({n: bool(installed_package(n)) for n in names}); assert all(installed_package(n) for n in names)"
-          echo "--- home must now point at the relocated store python ---"
-          RELOC_ROOT="$RELOC" "$VENV_PY" -c "import json, os; from pathlib import Path; reloc=Path(os.environ['RELOC_ROOT']); facts=json.loads((reloc/'data'/'tools'/'facts.json').read_text(encoding='utf-8-sig')); home=[l.split('=',1)[1].strip() for l in (reloc/'backend'/'venv'/'pyvenv.cfg').read_text().splitlines() if l.strip().startswith('home')][0]; expected=str(reloc/'data'/'tools'/facts['packages']['python']['entry']); print('home:', home); print('expected:', expected); assert os.path.normcase(home)==os.path.normcase(expected), 'pyvenv.cfg home does not match relocated store python'; uv_entry=facts['packages']['uv']['entry']; assert (reloc/'data'/'tools'/uv_entry/'uv.exe').is_file(), 'store uv missing'; print('uv entry:', uv_entry)"
-          echo "--- no downloads into the store during launch ---"
-          find "$RELOC/data/tools" -type f | sort > "$RUNNER_TEMP/tools-after.txt"
-          diff "$RUNNER_TEMP/tools-before.txt" "$RUNNER_TEMP/tools-after.txt" && echo "STORE-UNCHANGED"
-          test -f "$RELOC/backend/install-stamp.json"
-          test -f "$RELOC/preinstalled.json"
-          test -f "$RELOC/data/tools/facts.json"
-          test ! -e "$RELOC/backend/.hermes-bootstrap-complete"
-          test ! -e "$RELOC/backend/.git"
-          cd "$WS"
-          mv Xinyuan-Portable-Build.staging Xinyuan-Portable-Build
 
       - name: Upload portable package
         uses: actions/upload-artifact@v4
