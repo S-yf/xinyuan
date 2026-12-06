@@ -1,0 +1,142 @@
+name: Repro gateway startup (.3 package)
+
+# One-off diagnosis: run the exact gateway command the desktop app runs
+# (venv python -m hermes_cli.main gateway ensure --json) against the
+# PUBLISHED v0.23.6-xinyuan.3 zip, with a FRESH HERMES_HOME (simulates a
+# first-run user machine: no install state under %LOCALAPPDATA%\hermes).
+# Also runs the gateway daemon directly, in the foreground, on the store
+# python (what `gateway ensure` spawns) and on the venv python, bounded.
+# This workflow NEVER fails on a gateway error: the failure IS the evidence.
+# NOTE: pure ASCII only. PowerShell 5.1 reads the runner-written file as
+# ANSI, so literal non-ASCII text would mojibake; Chinese dir names are
+# built from [char] codes below.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix-gateway-startup-0.23.6]
+
+permissions:
+  contents: read
+
+jobs:
+  repro-gateway:
+    runs-on: blacksmith-32vcpu-windows-2025
+    timeout-minutes: 60
+    steps:
+      - name: Download published .3 package
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://github.com/xinyuan-ai/xinyuan/releases/download/v0.23.6-xinyuan.3/Xinyuan-Portable-0.23.6.zip'
+          Invoke-WebRequest -Uri $url -OutFile 'Xinyuan-Portable-0.23.6.zip'
+          $hash = (Get-FileHash 'Xinyuan-Portable-0.23.6.zip' -Algorithm SHA256).Hash.ToLower()
+          Write-Output "sha256: $hash"
+          if ($hash -ne '65dae64ceda94c0b1abd07b4e4bed787e1e8da4d1d1963a1b61b6e223a3beb77') { throw 'sha256 mismatch for .3 zip' }
+          Write-Output 'ZIP-OK'
+
+      - name: Repro gateway startup (ascii + chinese paths)
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zhTest = -join ([char]0x4E2D,[char]0x6587,[char]0x8DEF,[char]0x5F84,[char]0x6D4B,[char]0x8BD5)
+          $targets = @(
+            @{ name = 'ascii'; dir = (Join-Path $env:RUNNER_TEMP 'GwRepro-Ascii\Xinyuan-Portable'); home = (Join-Path $env:RUNNER_TEMP 'gw-home-ascii') },
+            @{ name = 'chinese'; dir = (Join-Path $env:RUNNER_TEMP "$zhTest Xinyuan-Portable"); home = (Join-Path $env:RUNNER_TEMP 'gw-home-zh') }
+          )
+          foreach ($t in $targets) {
+            $reloc = $t.dir
+            $testHome = $t.home
+            Write-Output "========== TARGET $($t.name): $reloc =========="
+            if (Test-Path $reloc) { Remove-Item $reloc -Recurse -Force }
+            if (Test-Path $testHome) { Remove-Item $testHome -Recurse -Force }
+            New-Item -ItemType Directory -Path $reloc -Force | Out-Null
+            New-Item -ItemType Directory -Path $testHome -Force | Out-Null
+            Expand-Archive -Path 'Xinyuan-Portable-0.23.6.zip' -DestinationPath $reloc -Force
+            $backend = Join-Path $reloc 'backend'
+            $venvPy = Join-Path $reloc 'backend\venv\Scripts\python.exe'
+            $facts = Get-Content (Join-Path $reloc 'data\tools\facts.json') -Encoding UTF8 | ConvertFrom-Json
+            $storePy = Join-Path $reloc (Join-Path 'data\tools' (Join-Path $facts.packages.python.entry 'python.exe'))
+            Write-Output "venv python: $venvPy (exists: $(Test-Path $venvPy))"
+            Write-Output "store python: $storePy (exists: $(Test-Path $storePy))"
+            Write-Output "manifest.json in package: $(Test-Path (Join-Path $reloc 'manifest.json')) / $(Test-Path (Join-Path $backend 'manifest.json'))"
+            Write-Output '--- run the real Start-Xinyuan.bat ---'
+            Start-Process -FilePath (Join-Path $reloc 'Start-Xinyuan.bat') -WorkingDirectory $reloc
+            Start-Sleep -Seconds 8
+            Stop-Process -Name Xinyuan -Force -ErrorAction SilentlyContinue
+            $cfg = Join-Path $reloc 'backend\venv\pyvenv.cfg'
+            Write-Output '--- pyvenv.cfg home after bat ---'
+            Get-Content $cfg | Select-String -Pattern 'home'
+            Write-Output '--- venv --version (sanity) ---'
+            & $venvPy -m hermes_cli.main --version
+            Write-Output "venv --version rc=$LASTEXITCODE"
+            # Fresh-home env, exactly like the desktop backend spawn (plus
+            # HERMES_HOME pointing at an empty dir: a first-run machine).
+            $env:HERMES_HOME = $testHome
+            $env:PYTHONPATH = $backend
+            $env:HERMES_RUNTIME_DIR = Join-Path $reloc 'data\tools'
+            $env:PYTHONUTF8 = '1'
+            Write-Output '--- hermes gateway ensure --json (the app path) ---'
+            $ensureOut = Join-Path $env:RUNNER_TEMP "ensure-$($t.name).stdout.txt"
+            $ensureErr = Join-Path $env:RUNNER_TEMP "ensure-$($t.name).stderr.txt"
+            & $venvPy -m hermes_cli.main gateway ensure --json *> $ensureOut
+            # *> captures all streams into one file on PS 5.1.
+            $ensureRc = $LASTEXITCODE
+            Write-Output "REPRO-GATEWAY-ENSURE-RC=$ensureRc"
+            Write-Output '--- ensure output ---'
+            Get-Content $ensureOut -Encoding UTF8 -ErrorAction SilentlyContinue | ForEach-Object { Write-Output "ENSURE> $_" }
+            Write-Output '--- gateway-stdio.log after ensure ---'
+            $stdioLog = Join-Path $testHome 'logs\gateway-stdio.log'
+            if (Test-Path $stdioLog) { Get-Content $stdioLog -Encoding UTF8 | ForEach-Object { Write-Output "STDIO> $_" } } else { Write-Output 'STDIO-LOG-MISSING' }
+            Write-Output '--- gateway_state.json after ensure ---'
+            $stateFile = Join-Path $testHome 'gateway_state.json'
+            if (Test-Path $stateFile) { Get-Content $stateFile -Encoding UTF8 | ForEach-Object { Write-Output "STATE> $_" } } else { Write-Output 'STATE-FILE-MISSING' }
+            Write-Output '--- logs dir listing ---'
+            Get-ChildItem (Join-Path $testHome 'logs') -Recurse -ErrorAction SilentlyContinue | Select-Object FullName, Length | Format-Table -AutoSize | Out-String | Write-Output
+            Write-Output '--- hermes gateway status --json ---'
+            & $venvPy -m hermes_cli.main gateway status --json
+            Write-Output "status rc=$LASTEXITCODE"
+            Write-Output '--- python processes after ensure ---'
+            Get-Process python* -ErrorAction SilentlyContinue | Select-Object Id, ProcessName, StartTime | Format-Table -AutoSize | Out-String | Write-Output
+            # Direct daemon test, store python (what ensure spawns), bounded 30s.
+            Write-Output '--- direct daemon: STORE python, gateway run, 30s ---'
+            $dOut = Join-Path $env:RUNNER_TEMP "daemon-store-$($t.name).out.txt"
+            $dErr = Join-Path $env:RUNNER_TEMP "daemon-store-$($t.name).err.txt"
+            $p = Start-Process -FilePath $storePy -ArgumentList @('-m','hermes_cli.main','--profile','default','gateway','run','--quiet') -WorkingDirectory $backend -RedirectStandardOutput $dOut -RedirectStandardError $dErr -PassThru -WindowStyle Hidden
+            Start-Sleep -Seconds 30
+            $stillRunning = -not $p.HasExited
+            Write-Output "DAEMON-STORE-RUNNING-AFTER-30S=$stillRunning"
+            if ($stillRunning) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2 } else { Write-Output "DAEMON-STORE-EXITCODE=$($p.ExitCode)" }
+            Write-Output '--- store daemon stdout ---'
+            Get-Content $dOut -Encoding UTF8 -ErrorAction SilentlyContinue | ForEach-Object { Write-Output "DSTO> $_" }
+            Write-Output '--- store daemon stderr ---'
+            Get-Content $dErr -Encoding UTF8 -ErrorAction SilentlyContinue | ForEach-Object { Write-Output "DSTE> $_" }
+            Write-Output '--- gateway-stdio.log after store daemon ---'
+            if (Test-Path $stdioLog) { Get-Content $stdioLog -Encoding UTF8 | ForEach-Object { Write-Output "STDIO2> $_" } } else { Write-Output 'STDIO-LOG-MISSING' }
+            # Direct daemon test, venv python, bounded 30s + status while up.
+            # Own fresh home so a leftover owner from the store-daemon test
+            # cannot confound it.
+            $testHome2 = "$testHome-venv"
+            if (Test-Path $testHome2) { Remove-Item $testHome2 -Recurse -Force }
+            New-Item -ItemType Directory -Path $testHome2 -Force | Out-Null
+            $env:HERMES_HOME = $testHome2
+            Write-Output '--- direct daemon: VENV python, gateway run, 30s ---'
+            $vOut = Join-Path $env:RUNNER_TEMP "daemon-venv-$($t.name).out.txt"
+            $vErr = Join-Path $env:RUNNER_TEMP "daemon-venv-$($t.name).err.txt"
+            $p2 = Start-Process -FilePath $venvPy -ArgumentList @('-m','hermes_cli.main','--profile','default','gateway','run','--quiet') -WorkingDirectory $backend -RedirectStandardOutput $vOut -RedirectStandardError $vErr -PassThru -WindowStyle Hidden
+            Start-Sleep -Seconds 30
+            $stillRunning2 = -not $p2.HasExited
+            Write-Output "DAEMON-VENV-RUNNING-AFTER-30S=$stillRunning2"
+            if ($stillRunning2) {
+              Write-Output '--- status while venv daemon up ---'
+              & $venvPy -m hermes_cli.main gateway status --json
+              Write-Output "status-while-up rc=$LASTEXITCODE"
+              Stop-Process -Id $p2.Id -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2
+            } else { Write-Output "DAEMON-VENV-EXITCODE=$($p2.ExitCode)" }
+            Write-Output '--- venv daemon stdout ---'
+            Get-Content $vOut -Encoding UTF8 -ErrorAction SilentlyContinue | ForEach-Object { Write-Output "DVTO> $_" }
+            Write-Output '--- venv daemon stderr ---'
+            Get-Content $vErr -Encoding UTF8 -ErrorAction SilentlyContinue | ForEach-Object { Write-Output "DVTE> $_" }
+            Write-Output "========== END TARGET $($t.name) =========="
+          }
+          Write-Output 'REPRO-DONE'
