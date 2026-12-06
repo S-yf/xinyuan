@@ -152,6 +152,7 @@ jobs:
           python -c "import zipfile; z=zipfile.ZipFile('Xinyuan-Portable-0.23.6.zip'); print('entries:', len(z.namelist())); print('bad:', z.testzip())"
           sha256sum Xinyuan-Portable-0.23.6.zip
           cat SHA256SUMS.txt
+          python -c "import zipfile; z=zipfile.ZipFile('Xinyuan-Portable-0.23.6.zip'); names=set(z.namelist()); assert 'backend/scripts/fix-venv-home.py' in names, 'helper missing from package'; bat=z.read('Start-Xinyuan.bat').decode('ascii'); assert 'fix-venv-home.py' in bat, 'bat does not call helper'; assert 'powershell -NoProfile' not in bat, 'old PS one-liner still in bat'; print('bat calls UTF-8 helper; helper in package')"
 
       # Runner-side relocation check: the SHIPPED zip, extracted to a
       # different directory (Chinese path with a space; D: drive too when

@@ -43,12 +43,28 @@ def _store_python_dir(root):
     return candidates[0] if candidates else None
 
 
+def _find_root():
+    """Package root: first ancestor holding backend/venv/pyvenv.cfg.
+
+    The helper lives at <root>/backend/scripts/, so the root is three
+    levels up -- but walk up instead of counting parents, so a future
+    move of this file cannot silently point at the wrong directory
+    (a wrong root made the helper no-op: it looked for
+    <root>/backend/backend/venv/pyvenv.cfg, found nothing, exited 0).
+    """
+    here = Path(__file__).resolve().parent
+    for cand in [here, *here.parents]:
+        if (cand / "backend" / "venv" / "pyvenv.cfg").is_file():
+            return cand
+    return None
+
+
 def main():
     try:
-        root = Path(__file__).resolve().parent.parent
-        cfg = root / "backend" / "venv" / "pyvenv.cfg"
-        if not cfg.is_file():
+        root = _find_root()
+        if root is None:
             return 0
+        cfg = root / "backend" / "venv" / "pyvenv.cfg"
         text = cfg.read_text(encoding="utf-8")
         home = _read_home(text)
         if home and Path(home).exists():
