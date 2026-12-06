@@ -199,12 +199,12 @@ jobs:
               $text = $strict.GetString($bytes)
               if ($text.Contains([char]0xFFFD)) { throw 'pyvenv.cfg contains U+FFFD replacement chars' }
               Write-Output '--- home must point at the relocated store python ---'
-              $home = ($text -split "`r?`n" | Where-Object { $_ -match '^\s*home\s*=' } | ForEach-Object { ($_ -split '=', 2)[1].Trim() } | Select-Object -First 1)
+              $cfgHome = ($text -split "`r?`n" | Where-Object { $_ -match '^\s*home\s*=' } | ForEach-Object { ($_ -split '=', 2)[1].Trim() } | Select-Object -First 1)
               $facts = Get-Content (Join-Path $reloc 'data\tools\facts.json') -Encoding UTF8 | ConvertFrom-Json
               $expected = Join-Path $reloc (Join-Path 'data\tools' $facts.packages.python.entry)
-              Write-Output "home: $home"
+              Write-Output "home: $cfgHome"
               Write-Output "expected: $expected"
-              if ($home -ne $expected) { throw 'pyvenv.cfg home does not match relocated store python' }
+              if ($cfgHome -ne $expected) { throw 'pyvenv.cfg home does not match relocated store python' }
               Write-Output '--- venv --version after bat (must pass) ---'
               & $venvPy -m hermes_cli.main --version
               if ($LASTEXITCODE -ne 0) { throw "venv --version failed rc=$LASTEXITCODE" }
