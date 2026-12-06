@@ -188,7 +188,8 @@ jobs:
               Write-Output '--- pyvenv.cfg home before bat ---'
               Get-Content $cfg | Select-String -Pattern 'home'
               Write-Output '--- store file list before launch ---'
-              $before = Get-ChildItem (Join-Path $reloc 'data\tools') -Recurse -File | Select-Object -ExpandProperty FullName | Sort-Object
+              # Bytecode caches are excluded: running the venv python writes __pycache__ .pyc on first import; that is not a download.
+              $before = Get-ChildItem (Join-Path $reloc 'data\tools') -Recurse -File | Where-Object { $_.FullName -notmatch '__pycache__' -and $_.Extension -ne '.pyc' } | Select-Object -ExpandProperty FullName | Sort-Object
               $before.Count
               Write-Output '--- run the real Start-Xinyuan.bat ---'
               Start-Process -FilePath (Join-Path $reloc 'Start-Xinyuan.bat') -WorkingDirectory $reloc
@@ -213,7 +214,7 @@ jobs:
               & $venvPy -c "from pm.install import installed_package; names=['chromium','cua-driver','git','python','node']; print({n: bool(installed_package(n)) for n in names}); assert all(installed_package(n) for n in names)"
               if ($LASTEXITCODE -ne 0) { throw 'pm tool check failed' }
               Write-Output '--- no downloads into the store during launch ---'
-              $after = Get-ChildItem (Join-Path $reloc 'data\tools') -Recurse -File | Select-Object -ExpandProperty FullName | Sort-Object
+              $after = Get-ChildItem (Join-Path $reloc 'data\tools') -Recurse -File | Where-Object { $_.FullName -notmatch '__pycache__' -and $_.Extension -ne '.pyc' } | Select-Object -ExpandProperty FullName | Sort-Object
               $diff = Compare-Object $before $after
               if ($diff) { throw "store changed during launch: $($diff | Out-String)" }
               Write-Output 'STORE-UNCHANGED'
