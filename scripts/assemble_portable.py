@@ -394,6 +394,42 @@ def main():
     finally:
         shutil.rmtree(staging_home, ignore_errors=True)
 
+    # 4c. Sealed-payload manifest at the package root. The gateway daemon
+    # runs on the store Python (spawn_unmanaged_gateway -> get_python_path
+    # -> store Python); its hermes_bootstrap.activate_dependencies() takes
+    # the sealed-payload branch when there is no committed install under
+    # %LOCALAPPDATA%\hermes (first boot) and reads <package>/manifest.json
+    # (or <package>/backend/manifest.json). Without it payload_venv()
+    # returns None and the daemon dies at startup with "no dependency
+    # environment is committed for this install", which the desktop app
+    # reports as the gateway having exited early (v0.23.6-xinyuan.3 bug).
+    # runtime.commands is intentionally empty: the venv's hermes.exe is a
+    # redirector naming the build machine's interpreter, so it must never
+    # be put on a child process PATH (see pm/environments.py
+    # payload_command_dir and terminal_backends/local.py
+    # _resolve_hermes_bin_dir). With commands == {} the manifest check in
+    # _payload_manifest still passes and payload_command_dir returns None,
+    # so PATH behaviour is unchanged.
+    preinstalled = json.loads((out_dir / "preinstalled.json").read_text(encoding="utf-8"))
+    py_entry = preinstalled["pythonEntry"]
+    manifest = {
+        "schema": 1,
+        "target": "win32-x64",
+        "repo": "backend",
+        "venv": "backend/venv",
+        "store": "data/tools",
+        "launchers": [],
+        "runtime": {
+            "repoDir": "backend",
+            "toolsDir": "data/tools",
+            "storePython": f"data/tools/{py_entry}/python.exe",
+            "sitePackages": "backend/venv/Lib/site-packages",
+            "commands": {},
+        },
+    }
+    (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    print(f"manifest.json: storePython=data/tools/{py_entry}/python.exe")
+
     # 5. data/config.yaml with _config_version 56 and no-review defaults
     config = (
         "_config_version: 56\n"

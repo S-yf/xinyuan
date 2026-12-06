@@ -7,7 +7,7 @@ on:
   # branch). A push to this branch triggers the run instead, so main stays
   # untouched until the build is verified.
   push:
-    branches: [fix-chinese-path-0.23.6]
+    branches: [fix-gateway-startup-0.23.6]
 
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
       - name: Checkout fix branch
         uses: actions/checkout@v4
         with:
-          ref: fix-chinese-path-0.23.6
+          ref: fix-gateway-startup-0.23.6
 
       - name: Set up Node 26
         uses: actions/setup-node@v4
@@ -153,6 +153,7 @@ jobs:
           sha256sum Xinyuan-Portable-0.23.6.zip
           cat SHA256SUMS.txt
           python -c "import zipfile; z=zipfile.ZipFile('Xinyuan-Portable-0.23.6.zip'); names=set(z.namelist()); assert 'backend/scripts/fix-venv-home.py' in names, 'helper missing from package'; bat=z.read('Start-Xinyuan.bat').decode('ascii'); assert 'fix-venv-home.py' in bat, 'bat does not call helper'; assert 'powershell -NoProfile' not in bat, 'old PS one-liner still in bat'; print('bat calls UTF-8 helper; helper in package')"
+          python -c "import json, zipfile; z=zipfile.ZipFile('Xinyuan-Portable-0.23.6.zip'); assert 'manifest.json' in z.namelist(), 'manifest.json missing from package'; m=json.loads(z.read('manifest.json')); assert m['schema']==1 and m['repo']=='backend' and m['venv']=='backend/venv' and m['store']=='data/tools', m; rt=m['runtime']; assert rt['repoDir']=='backend' and rt['toolsDir']=='data/tools' and rt['sitePackages']=='backend/venv/Lib/site-packages' and rt['commands']=={}, rt; facts=json.loads(z.read('data/tools/facts.json')); assert rt['storePython']=='data/tools/'+facts['packages']['python']['entry']+'/python.exe', rt; print('manifest.json valid:', rt['storePython'])"
 
       # Runner-side relocation check: the SHIPPED zip, extracted to a
       # different directory (Chinese path with a space; D: drive too when
@@ -161,6 +162,11 @@ jobs:
       # pyvenv.cfg home cannot accidentally resolve. Runs the real
       # Start-Xinyuan.bat (the user path) instead of a mirrored fix.
       # Runs BEFORE upload, so a failed relocation fails the build.
+      # Plus a real gateway start: `gateway ensure --json` with a fresh
+      # HERMES_HOME (first boot) must answer state=ready, and the daemon
+      # must still be up 30s later. This is the .3 bug: the CI never
+      # actually started the gateway, so the store-Python
+      # NoCommittedEnvironment failure was never seen.
       # NOTE: this step script must stay pure ASCII. PowerShell 5.1 reads
       # the runner-written .ps1 as ANSI, so literal non-ASCII text would
       # mojibake; Chinese dir names are built from [char] codes below.
@@ -175,14 +181,19 @@ jobs:
             $zhTest2 = -join ([char]0x4E2D,[char]0x6587,[char]0x6D4B,[char]0x8BD5)
             $targets = @((Join-Path $env:RUNNER_TEMP "$zhTest Xinyuan-Portable"))
             if (Test-Path D:\) { $targets += (Join-Path 'D:\' "$zhTest2\Xinyuan-Portable") }
-            foreach ($reloc in $targets) {
+            for ($ti = 0; $ti -lt $targets.Count; $ti++) {
+              $reloc = $targets[$ti]
               Write-Output "===== relocating to $reloc ====="
               if (Test-Path $reloc) { Remove-Item $reloc -Recurse -Force }
               New-Item -ItemType Directory -Path $reloc -Force | Out-Null
               Expand-Archive -Path 'Xinyuan-Portable-0.23.6.zip' -DestinationPath $reloc -Force
               $env:HERMES_DESKTOP_HERMES_ROOT = Join-Path $reloc 'backend'
               $env:HERMES_RUNTIME_DIR = Join-Path $reloc 'data\tools'
-              $env:HERMES_HOME = Join-Path $env:RUNNER_TEMP 'relocated-home'
+              # Fresh HERMES_HOME per target: simulates first boot (no
+              # committed install state), and one target's daemon must not
+              # share state with the next target's.
+              $env:HERMES_HOME = Join-Path $env:RUNNER_TEMP "relocated-home-$ti"
+              if (Test-Path $env:HERMES_HOME) { Remove-Item $env:HERMES_HOME -Recurse -Force }
               $venvPy = Join-Path $reloc 'backend\venv\Scripts\python.exe'
               $cfg = Join-Path $reloc 'backend\venv\pyvenv.cfg'
               Write-Output '--- pyvenv.cfg home before bat ---'
@@ -207,12 +218,47 @@ jobs:
               Write-Output "home: $cfgHome"
               Write-Output "expected: $expected"
               if ($cfgHome -ne $expected) { throw 'pyvenv.cfg home does not match relocated store python' }
+              # Neutral cwd for every python check below: the workspace is
+              # the checkout, and `-m` would import hermes_cli from the
+              # checkout instead of the package (the .3 CI --version pass
+              # was a false pass for exactly this reason). PYTHONPATH is
+              # what the desktop app sets when it spawns the backend.
+              $env:PYTHONPATH = Join-Path $reloc 'backend'
+              $env:PYTHONUTF8 = '1'
+              Set-Location $env:RUNNER_TEMP
               Write-Output '--- venv --version after bat (must pass) ---'
               & $venvPy -m hermes_cli.main --version
               if ($LASTEXITCODE -ne 0) { throw "venv --version failed rc=$LASTEXITCODE" }
               Write-Output '--- pm must recognise preinstalled tools (must all be True) ---'
               & $venvPy -c "from pm.install import installed_package; names=['chromium','cua-driver','git','python','node']; print({n: bool(installed_package(n)) for n in names}); assert all(installed_package(n) for n in names)"
               if ($LASTEXITCODE -ne 0) { throw 'pm tool check failed' }
+              Write-Output '--- venv Scripts\hermes.exe --version (informational only: its redirector may name the build-machine interpreter; manifest commands={} keeps it off child PATHs) ---'
+              & (Join-Path $reloc 'backend\venv\Scripts\hermes.exe') --version
+              Write-Output "venv hermes.exe --version rc=$LASTEXITCODE"
+              Write-Output '--- gateway ensure (app-identical env, fresh home, neutral cwd) ---'
+              $ensureOut = Join-Path $env:RUNNER_TEMP "relocated-ensure-$ti.txt"
+              & $venvPy -m hermes_cli.main gateway ensure --json *> $ensureOut
+              $ensureRc = $LASTEXITCODE
+              Write-Output "GATEWAY-ENSURE-RC=$ensureRc"
+              Get-Content $ensureOut -Encoding UTF8 -ErrorAction SilentlyContinue | ForEach-Object { Write-Output "ENSURE> $_" }
+              if ($ensureRc -ne 0) { throw "gateway ensure failed rc=$ensureRc" }
+              $ensureJson = (Get-Content $ensureOut -Encoding UTF8 -Raw) | ConvertFrom-Json
+              if ($ensureJson.state -ne 'ready') { throw "gateway ensure state=$($ensureJson.state) reason=$($ensureJson.reason_code) detail=$($ensureJson.detail)" }
+              if (-not $ensureJson.endpoint.api_origin) { throw 'gateway ensure returned ready but no endpoint' }
+              Write-Output "GATEWAY-READY endpoint=$($ensureJson.endpoint.api_origin)"
+              Write-Output '--- gateway-stdio.log must show the daemon started ---'
+              $stdioLog = Join-Path $env:HERMES_HOME 'logs\gateway-stdio.log'
+              if (-not (Test-Path $stdioLog)) { throw 'gateway-stdio.log missing after ensure' }
+              $stdioText = Get-Content $stdioLog -Encoding UTF8 -Raw
+              if ($stdioText -notmatch 'Gateway Starting') { throw 'gateway-stdio.log has no Gateway Starting banner' }
+              Write-Output '--- gateway status (no --json) ---'
+              & $venvPy -m hermes_cli.main gateway status
+              if ($LASTEXITCODE -ne 0) { throw "gateway status failed rc=$LASTEXITCODE" }
+              Write-Output '--- wait 30s: gateway must STILL be up ---'
+              Start-Sleep -Seconds 30
+              & $venvPy -m hermes_cli.main gateway status
+              if ($LASTEXITCODE -ne 0) { throw "gateway status after 30s failed rc=$LASTEXITCODE" }
+              Write-Output 'GATEWAY-STILL-RUNNING'
               Write-Output '--- no downloads into the store during launch ---'
               $after = Get-ChildItem (Join-Path $reloc 'data\tools') -Recurse -File | Where-Object { $_.FullName -notmatch '__pycache__' -and $_.Extension -ne '.pyc' } | Select-Object -ExpandProperty FullName | Sort-Object
               $diff = Compare-Object $before $after
@@ -223,11 +269,14 @@ jobs:
               if (-not (Test-Path (Join-Path $reloc 'data\tools\facts.json'))) { throw 'facts.json missing' }
               if (Test-Path (Join-Path $reloc 'backend\.hermes-bootstrap-complete')) { throw 'unexpected .hermes-bootstrap-complete' }
               if (Test-Path (Join-Path $reloc 'backend\.git')) { throw 'unexpected backend/.git' }
+              Write-Output 'GATEWAY-AND-RELOCATION-OK'
+              Set-Location $ws
             }
           } finally {
             Set-Location $ws
             if (Test-Path Xinyuan-Portable-Build.staging) { Move-Item Xinyuan-Portable-Build.staging Xinyuan-Portable-Build }
           }
+          $LASTEXITCODE = 0
 
       - name: Upload portable package
         uses: actions/upload-artifact@v4
