@@ -1,7 +1,7 @@
 /**
  * bootstrap-runner.ts
  *
- * Drives apps/desktop's first-launch install of Hermes Agent by spawning
+ * Drives apps/desktop's first-launch install of Xinyuan Agent by spawning
  * scripts/install.ps1 stage-by-stage and streaming progress events back to
  * the renderer.
  *
@@ -76,11 +76,11 @@ function resolveCheckoutHead(
     opts.execGit ||
     ((args, cwd) =>
       execFileSync(opts.gitBinary || 'git', args, {
+        ...hiddenWindowsChildOptions(),
         cwd,
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'ignore'],
-        timeout: 15_000,
-        ...hiddenWindowsChildOptions()
+        timeout: 15_000
       }).trim())
 
   try {
@@ -128,7 +128,7 @@ function resolveMarkerPinnedCommit(
     return head
   }
 
-  if (installStamp && isPinnedCommit(installStamp.commit)) {
+  if (installStamp?.commit && isPinnedCommit(installStamp.commit)) {
     return installStamp.commit
   }
 
@@ -624,12 +624,12 @@ function spawnPowerShell(scriptPath, args, { emit, stageName, abortSignal, herme
       }
     }
 
-    child.stdout.setEncoding('utf8')
-    child.stderr.setEncoding('utf8')
+    child.stdout?.setEncoding('utf8')
+    child.stderr?.setEncoding('utf8')
 
     // Stream stdout line-by-line so the renderer sees progress in real time.
     let stdoutBuf = ''
-    child.stdout.on('data', chunk => {
+    child.stdout?.on('data', chunk => {
       stdout += chunk
       stdoutBuf += chunk
       let nl
@@ -645,7 +645,7 @@ function spawnPowerShell(scriptPath, args, { emit, stageName, abortSignal, herme
     })
 
     let stderrBuf = ''
-    child.stderr.on('data', chunk => {
+    child.stderr?.on('data', chunk => {
       stderr += chunk
       stderrBuf += chunk
       let nl
@@ -793,9 +793,9 @@ function spawnBash(scriptPath, args, { emit, stageName, abortSignal, hermesHome 
 // back to the commit baked into that app. All-zero fallback stamps are never
 // passed as -Commit/--commit — only the branch is used (#50823 / #50864 review).
 function buildPinArgs(installStamp, { pinCommit = true } = {}) {
-  const args = []
+  const args: string[] = []
 
-  if (pinCommit && installStamp && isPinnedCommit(installStamp.commit)) {
+  if (pinCommit && installStamp?.commit && isPinnedCommit(installStamp.commit)) {
     args.push('-Commit', installStamp.commit)
   }
 
@@ -1047,7 +1047,7 @@ async function runBootstrap(opts) {
       }
     } catch (err) {
       // Don't let a subscriber bug crash the bootstrap
-      runLog.stream.write(`emit error: ${err && err.message}\n`)
+      runLog.stream.write(`emit error: ${err instanceof Error ? err.message : String(err)}\n`)
     }
   }
 
@@ -1174,9 +1174,10 @@ async function runBootstrap(opts) {
       return { ok: false, cancelled: true }
     }
 
-    emit({ type: 'failed', error: err.message || String(err) })
+    const errMsg = err instanceof Error ? err.message : String(err)
+    emit({ type: 'failed', error: errMsg })
 
-    return { ok: false, error: err.message || String(err) }
+    return { ok: false, error: errMsg }
   } finally {
     try {
       await new Promise<void>(resolve => runLog.stream.end(resolve))

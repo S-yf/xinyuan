@@ -1,5 +1,7 @@
 import { defineLocale, type TranslationOverrides } from './define-locale'
 import { introZhHant } from './intro-zh-hant'
+import { portalComposerCopy } from './portal-composer-copy'
+import { simplifiedAgentsCopy } from './simplified-agents'
 import { zhHantArtifacts } from './zh-hant_artifacts'
 import { zhHantAssistant } from './zh-hant_assistant'
 import { zhHantBoot } from './zh-hant_boot'
@@ -15,13 +17,47 @@ import { zhHantInbox } from './zh-hant_inbox'
 import { zhHantSettings } from './zh-hant_settings'
 
 export const zhHantOverrides = {
+  githubPrLink: {
+    stateMerged: '已合併',
+    stateOpen: '開放',
+    stateDraft: '草稿',
+    stateClosed: '已關閉',
+    branch: '分支',
+    privateRepo: '私有儲存庫'
+  },
+  linearIssueLink: {
+    stateTriage: '分流',
+    stateBacklog: '待辦池',
+    stateUnstarted: '待處理',
+    stateStarted: '進行中',
+    stateCompleted: '已完成',
+    stateCanceled: '已取消',
+    priorityUrgent: '緊急',
+    priorityHigh: '高',
+    priorityMedium: '中',
+    priorityLow: '低',
+    priority: '優先級',
+    assignee: '負責人',
+    labels: '標籤'
+  },
+  simplifiedAgents: simplifiedAgentsCopy['zh-hant'],
+  keybinds: { actions: { 'agents.new': '新增設定檔（設定檔頁面）', 'nav.back': '上一頁', 'nav.forward': '下一頁' } },
   gatewayGroupOpen: {
-    opening: "正在開啟群組聊天…",
+    opening: '正在開啟群組聊天…',
     lookupFailed: "無法在閘道上查找此群組，請重試。",
-    missing: "此群組聊天已不存在。"
+    missing: '此群組聊天已不存在。'
+  },
+
+  chatAgentChip: {
+    hideAgentName: '隱藏代理名稱',
+    showAgentName: '顯示代理名稱'
   },
 
   catalog: {
+    searchCategories: '搜尋分類',
+    noCategoryMatches: (query: string) => `沒有符合「${query}」的分類。`,
+    clearSearch: '清除搜尋',
+    showAllCategories: (count: number) => `顯示全部 ${count}`,
     add: '新增',
     added: '已新增',
     discover: '探索',
@@ -32,6 +68,7 @@ export const zhHantOverrides = {
     newest: '最新發布',
     recentlyUpdated: '最近更新',
     mostUsed: '最常使用',
+    relevance: '關聯性',
     updateAvailable: '可更新',
     updatesAvailable: (count: number) => `更新 · ${count}`,
     alphabetical: '名稱',
@@ -79,7 +116,7 @@ export const zhHantOverrides = {
     retry: '再試一次',
     more: '顯示更多',
     pinned: '已審核的提交',
-    snapshotHint: '內容來自 Hermes 目錄。瀏覽時不會連線至來源程式碼儲存庫。',
+    snapshotHint: '內容來自 Xinyuan 目錄。瀏覽時不會連線至來源程式碼儲存庫。',
     installHint: '安裝前請檢查原始碼。變更將於新的工作階段生效。',
     results: (count: number) => `${count.toLocaleString('zh-Hant')} 個結果`,
     back: '返回結果'
@@ -125,6 +162,7 @@ export const zhHantOverrides = {
   promptNotices: zhHantBoot.promptNotices,
   keepAwakeOffer: zhHantBoot.keepAwakeOffer,
   billingBlock: zhHantCommon.billingBlock,
+  freePlanLimit: zhHantCommon.freePlanLimit,
   sendDiagnostics: zhHantDiagnostics.sendDiagnostics,
   titlebar: zhHantChrome.titlebar,
   language: zhHantSettings.language,
@@ -148,6 +186,7 @@ export const zhHantOverrides = {
   artifactPreview: zhHantArtifacts.artifactPreview,
   sidebar: zhHantChrome.sidebar,
   composer: {
+    ...portalComposerCopy.zhhant,
     ...zhHantChat.composer,
     redirect: '重新導向目前的執行',
     queueLostNote: '重新啟動期間該回合已遺失',
@@ -176,6 +215,12 @@ export const zhHantOverrides = {
     advanced: {
       label: '進階',
       description: '面向開發者。終端機、檔案、差異、狀態列和版面配置，按你的設定顯示。'
+    },
+    actions: {
+      switchToAdvanced: '切換到進階模式',
+      switchToSimple: '切換到簡潔模式',
+      currentlySimple: '目前為簡潔模式',
+      currentlyAdvanced: '目前為進階模式'
     }
   },
   zones: zhHantChrome.zones,
@@ -186,6 +231,15 @@ export const zhHantOverrides = {
   errors: zhHantDiagnostics.errors,
   tips: zhHantChat.tips,
   ui: zhHantCommon.ui,
+  pageDescriptions: {
+    library: '你的智能體產生或儲存的圖片、檔案與連結，全都集中在這裡。',
+    agent: '這個智能體可以做什麼、知道什麼，以及何時自主工作。',
+    providers: '你的智能體所依賴的 AI 服務。使用帳號登入或新增金鑰。',
+    toolsKeys: '讓你的智能體使用外部工具（例如網頁搜尋或語音）的金鑰。',
+    mainModel: '新對話開始使用的模型，以及它的思考強度。',
+    behavior: '你的智能體如何與你交流，以及在對話中顯示什麼。',
+    projectsDiscovery: '你的智能體在這台電腦上的工作位置，以及 Xinyuan 檢查哪些資料夾來尋找專案。'
+  },
   freeTier: {
     offer: {
       heading: '繼續使用 Xinyuan',

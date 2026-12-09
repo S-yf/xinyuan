@@ -79,9 +79,6 @@ def _(rid, params: dict) -> dict:
         return _err(rid, 4002, str(e))
     except Exception as e:
         return _err(rid, 5096, str(e))
-    from hermes_cli.setup import _record_send_consent_change
-    # Unconditional, like the wizard: a send key already false may still have an open window.
-    _record_send_consent_change(enabled=send)
     if not enabled:
         from hermes_cli.observability.shared_metrics_desktop import purge_onboarding_latches
         from hermes_cli.observability.shared_metrics_process import purge_pending_receipts
@@ -208,6 +205,8 @@ def _(rid, params: dict) -> dict:
     recorded = record_desktop_long_frames(
         day=params.get("day"), frames=params.get("frames"), visible_ms=params.get("visible_ms"))
     return _ok(rid, {"recorded": recorded})
+
+
 # ---- end v5 desktop ----
 
 

@@ -36,7 +36,15 @@ vi.mock('@/hermes', async importOriginal => ({
   runSecurityAudit: vi.fn(() => spawn('security-audit'))
 }))
 
+const hostSupport = vi.hoisted(() => ({ configFile: true }))
+
+vi.mock('../hooks/use-host-support', () => ({
+  useHostSupport: () => ({ configFile: hostSupport.configFile, realBrowserProfile: true })
+}))
+
 beforeEach(() => {
+  hostSupport.configFile = true
+
   for (const key of Object.keys(runs)) {
     delete runs[key]
     delete running[key]

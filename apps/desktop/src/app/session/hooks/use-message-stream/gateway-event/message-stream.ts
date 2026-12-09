@@ -11,6 +11,7 @@ import { triggerHaptic } from '@/lib/haptics'
 import { billingCtaLabel, clearBillingBlock, runBillingRecovery, setBillingBlock } from '@/store/billing-block'
 import { clearSettledClarifyRequest } from '@/store/clarify'
 import { setSessionCompacting } from '@/store/compaction'
+import { refreshBackgroundProcesses } from '@/store/composer-status'
 import { noteFreeTierTurnComplete } from '@/store/free-tier-sign-in'
 import { notify } from '@/store/notifications'
 import { continueReplyPause, endContinuedReplyPause, markReplyPaused } from '@/store/paused-replies'
@@ -22,6 +23,7 @@ import { refreshSupportedSessionControlAfterTurn } from '@/store/session-control
 import { $focusedStoredSessionId } from '@/store/session-focus'
 import { $sessionStates } from '@/store/session-states'
 import { lightDesktopMessagingCompletion } from '@/store/session-unread'
+import { noteTaskFinished } from '@/store/starter-ideas'
 import { pruneFinishedSessionSubagents } from '@/store/subagents'
 import { clearActiveSessionTodos } from '@/store/todos'
 
@@ -40,7 +42,7 @@ function firstBillingLine(text: string): string {
  * gateway forwards the structured descriptor built by `agent/billing_links.py`;
  * we cache it per-session, which drives the out-of-credits banner above the
  * composer. A wall in a session that is NOT on screen also raises one sticky,
- * billing-specific toast — never the generic "Hermes error" — with a smart CTA
+ * billing-specific toast — never the generic "Xinyuan error" — with a smart CTA
  * (Nous → in-app Settings → Billing, other providers → their billing page); on
  * screen the banner and the turn's card carry it, so no toast repeats them.
  */
@@ -90,10 +92,12 @@ function turnFailure(payload: GatewayEventPayload | undefined, finalText: string
     return undefined
   }
 
+  const error = coerceGatewayText(payload.error).trim() || finalText || 'Xinyuan reported an error'
+
   return {
-    error: coerceGatewayText(payload.error).trim() || finalText || 'Xinyuan reported an error',
+    error,
     partial: Boolean(payload.partial),
-    surface: parseErrorSurface(payload.error_surface)
+    surface: parseErrorSurface(payload.error_surface, error)
   }
 }
 
@@ -466,6 +470,11 @@ export function handleMessageStreamEvent(ctx: GatewayEventContext): boolean {
 
     if (payload?.status === 'complete') {
       noteFreeTierTurnComplete()
+
+      // A task finished in this chat (an answer, not an error or a stop): the starter ideas count it.
+      if (finalText.trim()) {
+        noteTaskFinished($sessionStates.get()[sessionId]?.storedSessionId ?? sessionId)
+      }
     }
 
     // Structured billing wall forwarded by the gateway (out of credits /
@@ -518,6 +527,7 @@ export function handleMessageStreamEvent(ctx: GatewayEventContext): boolean {
     // Refresh only the structured-control sessions already proven capable.
     // Initial hydration owns the unknown capability probe.
     void refreshSupportedSessionControlAfterTurn(sessionId)
+    void refreshBackgroundProcesses(sessionId)
 
     return true
   }

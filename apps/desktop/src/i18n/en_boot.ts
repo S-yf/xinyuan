@@ -13,6 +13,14 @@ export const enBoot = {
       startingDesktopConnection: 'Starting desktop connection',
       startingHermesDesktop: 'Starting Xinyuan Desktop…'
     },
+    // The Webapp's boot copy: a browser tab does not name the Desktop app (lib/boot-copy).
+    webapp: {
+      ready: 'Xinyuan is ready',
+      steps: {
+        startingConnection: 'Starting connection',
+        startingHermes: 'Starting Xinyuan…'
+      }
+    },
     errors: {
       backgroundExited:
         'The service that runs your chats closed unexpectedly. Restart it to keep going — your chats and settings are safe.',
@@ -49,7 +57,7 @@ export const enBoot = {
       remoteTitle: 'Remote gateway sign-in required',
       remoteDescription:
         'Your remote gateway session has expired. Sign in again to reconnect. Nothing here deletes your chats or settings.',
-      webappTitle: 'Sign in to Hermes',
+      webappTitle: 'Sign in to Xinyuan',
       webappDescription: 'Run hermes webapp on this computer to sign this browser in.',
       retry: 'Retry',
       repairInstall: 'Repair install',
@@ -78,6 +86,7 @@ export const enBoot = {
       signedInMessage: 'Reconnecting to the remote gateway…',
       signInIncompleteTitle: 'Sign-in incomplete',
       signInIncompleteMessage: 'The login window closed before authentication finished.',
+      browserSignInIncompleteMessage: 'Sign-in was not completed in the browser.',
       signInFailed: 'Sign-in failed',
       signInToRemoteGateway: 'Sign in to remote gateway',
       signInWithProvider: provider => `Sign in with ${provider}`,

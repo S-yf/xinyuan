@@ -35,6 +35,7 @@ export const zhHantAssistant = {
     thread: {
       loadingSession: '正在載入工作階段',
       showEarlier: '顯示較早的訊息',
+      showNewer: '顯示較新的訊息',
       loadingResponse: 'Xinyuan 正在載入回覆',
       resumeWhenBackgroundDone: count =>
         count === 1 ? '背景工作完成後將自動繼續' : `${count} 個背景工作完成後將自動繼續`,
@@ -42,6 +43,8 @@ export const zhHantAssistant = {
       thought: '已思考',
       thoughtBriefly: '思考了片刻',
       thoughtFor: duration => `思考了 ${duration}`,
+      worked: '已工作',
+      workedFor: duration => `工作了 ${duration}`,
       turnDuration: duration => `本輪耗時 ${duration}`,
       today: time => `今天，${time}`,
       yesterday: time => `昨天，${time}`,
@@ -112,7 +115,7 @@ export const zhHantAssistant = {
         },
         timeout: {
           title: provider => `無法連線到 ${provider}`,
-          body: provider => `Hermes 無法連線到 ${provider}。請檢查網路連線後重試。`
+          body: provider => `Xinyuan 無法連線到 ${provider}。請檢查網路連線後重試。`
         },
         stream_drop: {
           title: '回覆被中斷',
@@ -120,7 +123,7 @@ export const zhHantAssistant = {
         },
         no_reply: {
           title: '未收到回覆',
-          body: 'Hermes 已完成本輪，但回覆沒有送達此視窗。請重試以重新傳送。'
+          body: 'Xinyuan 已完成本輪，但回覆沒有送達此視窗。請重試以重新傳送。'
         },
         upstream_blocked: {
           title: provider => `${provider} 封鎖了此請求`,
@@ -142,6 +145,11 @@ export const zhHantAssistant = {
         model_not_found: {
           title: (_provider, model) => `${model || '此模型'}無法使用`,
           body: (provider, model) => `${provider} 未在你的帳戶上提供${model ? ` ${model}` : '此模型'}。請選擇其他模型。`
+        },
+        data_policy_denied: {
+          title: '此聊天需要不使用你的資料訓練的模型',
+          body: (provider, model) =>
+            `此聊天包含來自已連接應用程式的結果。${provider} 上的${model ? ` ${model}` : '此模型'}可能會用你的資料進行訓練，因此 Xinyuan 沒有傳送。請選擇不訓練的模型，或開始新的聊天。`
         },
         provider_policy_blocked: {
           title: (provider, model) => `${provider} 設定封鎖了${model ? ` ${model}` : '此模型'}`,
@@ -170,20 +178,20 @@ export const zhHantAssistant = {
           body: provider => `${provider} 沒有為此訊息傳回內容。請稍後重試。`
         },
         loop_error: {
-          title: 'Hermes 無法完成此步驟',
+          title: 'Xinyuan 無法完成此步驟',
           body: '處理回覆時發生問題。請重試；若再次發生，請從詳細資訊中傳送診斷資訊。'
         },
         agent_init_failed: {
           title: '無法開始此聊天',
-          body: provider => `Hermes 無法為此聊天連線到 ${provider}。請重試；若持續失敗，請在設定中檢查服務商。`
+          body: provider => `Xinyuan 無法為此聊天連線到 ${provider}。請重試；若持續失敗，請在設定中檢查服務商。`
         },
         SESSION_NOT_OWNED: {
           title: '聊天已在別處開啟',
-          body: '此聊天已在另一個 Hermes 視窗或終端機中開啟。請在這裡開始新的聊天，或先在那裡關閉它。'
+          body: '此聊天已在另一個 Xinyuan 視窗或終端機中開啟。請在這裡開始新的聊天，或先在那裡關閉它。'
         },
         disk_full: {
           title: '你的磁碟已滿',
-          body: 'Hermes 無法儲存此對話。請釋放空間後重試。'
+          body: 'Xinyuan 無法儲存此對話。請釋放空間後重試。'
         },
         free_tier_disabled: {
           title: '登入以繼續聊天',
@@ -191,7 +199,7 @@ export const zhHantAssistant = {
         },
         free_tier_rate_limited: {
           title: '免費額度已用完',
-          body: '額度很快就會恢復。使用 Nous 帳戶登入可獲得更多額度，完全免費。'
+          body: '登入或註冊 Nous Portal 以繼續，或連接其他服務商。'
         },
         free_tier_at_capacity: {
           title: '免費方案忙碌中',
@@ -199,7 +207,7 @@ export const zhHantAssistant = {
         },
         free_tier_model_not_free: {
           title: '此模型需要登入',
-          body: 'Hermes 目前改用免費模型。使用 Nous 帳戶登入即可使用更多模型，完全免費。'
+          body: 'Xinyuan 目前改用免費模型。使用 Nous 帳戶登入即可使用更多模型，完全免費。'
         },
         free_tier_route: {
           title: '無法連線到免費模型',
@@ -219,7 +227,7 @@ export const zhHantAssistant = {
         },
         session_read_only: {
           title: '此聊天為唯讀',
-          body: '它是 Hermes 只能顯示、無法繼續的已儲存歷史記錄，因此你的訊息未被執行。請開始新的聊天後再傳送。'
+          body: '它是 Xinyuan 只能顯示、無法繼續的已儲存歷史記錄，因此你的訊息未被執行。請開始新的聊天後再傳送。'
         },
         usage_window: {
           title: '包含用量已用完',
@@ -237,7 +245,7 @@ export const zhHantAssistant = {
           title: '無法連線到本機模型伺服器',
           body: '本機模型伺服器尚未執行：它可能仍在啟動中。請稍後重試，或切換到其他模型。',
           bodyNoRetry:
-            '本機模型伺服器已關閉。請在 Hermes 桌面應用程式或終端機中的 `hermes model` 啟動它，或切換到其他模型。'
+            '本機模型伺服器已關閉。請在 Xinyuan 桌面應用程式或終端機中的 `hermes model` 啟動它，或切換到其他模型。'
         }
       },
       errorLayers: {
@@ -262,6 +270,13 @@ export const zhHantAssistant = {
       errorRetryScheduledCancel: '取消',
       errorStartNewSession: '開始新工作階段',
       errorSwitchProvider: '切換服務商',
+      errorUpgradePlan: '升級方案',
+      errorChooseCompressionModel: '選擇壓縮模型',
+      errorDataPolicyFreeModel: {
+        title: '免費模型無法讀取此聊天',
+        body: '此聊天包含來自已連接應用程式的結果，而免費模型可能會用你的資料進行訓練。升級方案後即可使用不訓練的模型，或開始一個不含該結果的新聊天。'
+      },
+      errorConnectProvider: '使用其他服務商',
       errorSignInAgain: provider => `重新登入 ${provider}`,
       errorOauthExpired: provider => `你的 ${provider} 登入已過期或被撤銷。請重新登入以繼續聊天。`,
       errorOpenLogs: '開啟日誌',
@@ -277,7 +292,14 @@ export const zhHantAssistant = {
       copyFullResponse: '複製完整回覆',
       readAloudFullResponseHint: '按住 Shift 點擊：朗讀完整回覆',
       contentRefusedNotice: '此訊息被模型的安全篩選器拒絕 — 請改用其他問題重試。',
+      failedTurnRetry: {
+        before: '你的請求未被處理。',
+        action: '再次傳送',
+        after: '，如果你仍希望我執行它。'
+      },
       editMessage: '編輯訊息',
+      pinPrompts: '固定提示',
+      unpinPrompts: '取消固定提示',
       stop: '停止',
       restorePrevious: '還原至上一個檢查點',
       restoreCheckpoint: '還原檢查點',
@@ -322,6 +344,15 @@ export const zhHantAssistant = {
         timedOut: site => `要求已逾時 — 未授予 ${site} 的存取權。請讓 Xinyuan 重試。`,
         alwaysTitle: '一律允許此網站？',
         alwaysDescription: '此網站將加入此設定檔的允許網站。Xinyuan 在任何對話中都不會再詢問。'
+      },
+      device: {
+        title: '在你的電腦上執行？',
+        allowOnce: '允許一次',
+        allowSession: '在此對話中允許',
+        deny: '拒絕',
+        badge: '你的電腦',
+        badgeHint: '此操作在你的電腦上執行，而不是在代理的機器上。',
+        sendFailed: '無法傳送你的回答'
       }
     },
     clarify: {
@@ -354,6 +385,7 @@ export const zhHantAssistant = {
       copyFile: '複製檔案',
       copyPath: '複製路徑',
       failedCalls: (count: number) => `${count} 次工具呼叫失敗`,
+      notRecordedCalls: (count: number) => `另有 ${count} 次工具呼叫未記錄`,
       skillActivity: {
         loading: '正在載入技能',
         loaded: '已載入技能',
@@ -380,6 +412,12 @@ export const zhHantAssistant = {
       resultUnavailable: '結果無法使用',
       resultInterrupted: '已中斷',
       memoryWriteNoted: '已記下記憶寫入',
+      previewSummary: size => `目前為預覽（共 ${size}）`,
+      previewSummaryUnknown: '目前為預覽',
+      showAllOutput: '顯示全部',
+      loadingFullOutput: '載入中…',
+      loadFullOutputFailed: '無法載入完整輸出',
+      retryLoadFullOutput: '重試',
       actions: {
         read: '已讀取',
         reading: '正在讀取',

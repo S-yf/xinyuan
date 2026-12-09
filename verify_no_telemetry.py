@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Verify Xinyuan 0.23.6 telemetry-off has no telemetry left.
+"""Verify Xinyuan 1.0.0 telemetry-off has no telemetry left (208 assertions).
 
 Checks that every telemetry path found in the audit (see
-TELEMETRY-audit-desktop.md and TELEMETRY-audit-backend.md in
-~/workspace/xinyuan-sync/, plus TELEMETRY-audit-0.23.6.md for the v0.23.6
-delta) is actually gone:
+TELEMETRY-audit-1.0.0.md in ~/workspace/xinyuan-sync/, sections B1-B8)
+is actually gone:
 
 - the 5 deleted backend modules (shared-metrics sender / send-config /
   consent, the shared-metrics web router, diagnostics_upload),
@@ -17,15 +16,24 @@ delta) is actually gone:
 - the config sections removed (telemetry / monitoring / cua_telemetry),
 - the desktop consent UI + diagnostics entry points gone.
 
-v0.23.6 additions (audit §4): A1 the new PKCE callback failure call
-(note_oauth_failure) is gone; A2 the two new v0.23.6 callers
-(agent/subagents/batch.py, tools/message_agent_tool.py) do not import the
-deleted sender modules; A3 the code walk now also covers apps/shared/src;
-A4 the runtime relay-enabled gate covers the new collection points
-N-1–N-4 (they are inert while enabled() is False); A5 _config_version
-is 56; A6 the new metric-name strings are reported as a NOTE only — they
-also appear in unrelated kanban/fuzzy-match code, so a hard assertion
-would be wrong (see the note in section 7).
+v1.0.0 additions (audit §4, B1-B8): B1 16 new deleted files (N-1/N-3/
+N-4/N-6/N-7/N-8) plus 3 deleted test files verified present upstream,
+plus 13 more files removed during the desktop cleanup (the ia-sticking
+store + its test, the ia-metrics / model-picker telemetry / simplified-
+agent-feedback / picker-hooks tests, the portal voice-metrics hook +
+its test, the use-desktop-metrics test, the splash-layer test, and
+the ia-first-result / ia-flow-metrics / ia-pin-metrics tests — all
+verified present in upstream v1.0.0); B2 14 new forbidden strings; B3 walk_code_files() already covers
+apps/shared/src (verified, was A3 in v0.23.6); B4 N-7 regression guard
+(setWebTelemetrySink / configureWebTelemetry / setWebTelemetryConsentSource
+zero calls outside tests); B5 record_desktop_connections /
+off_default_settings are deleted, so the audit's runtime checks become
+absence assertions and the relay gate (section 8) covers N-1–N-4; B6
+_config_version is 57; B7 the dead FORBIDDEN entry
+"portal.nousresearch.com/api/diagnostics" is removed and replaced by a
+scoped check on diagnostics_upload.py only (a global entry would false-
+positive on the kept Portal billing/session references); B8 the schema
+JSON is kept (v0.23.5 practice) — vocabulary only, NOTE, no assertion.
 
 AST + text checks run without importing the backend. Runtime checks are
 attempted when the backend modules import cleanly; when they do not import
@@ -155,6 +163,43 @@ DELETED_FILES = [
     "apps/desktop/src/store/shared-metrics-ownership.test.ts",
     "apps/desktop/src/store/desktop-metrics-test-locks.ts",
     "apps/desktop/src/app/capabilities/catalog/catalog-idle-prefetch.test.ts",
+    # v1.0.0 new (audit B1): N-1 backend files + N-3/N-4/N-6/N-7/N-8 desktop files
+    "hermes_cli/observability/shared_metrics_config_off_default.py",
+    "hermes_cli/observability/shared_metrics_desktop_contract.py",
+    "hermes_cli/data/former_config_defaults.json",
+    "apps/desktop/src/store/desktop-connection-metrics.ts",
+    "apps/desktop/src/store/desktop-metrics-daily.ts",
+    "apps/desktop/src/store/ia-metrics-contract.ts",
+    "apps/desktop/src/store/ia-metrics.ts",
+    "apps/desktop/src/store/ia-flow-metrics.ts",
+    "apps/desktop/src/store/ia-first-result.ts",
+    "apps/desktop/src/store/ia-pin-metrics.ts",
+    "apps/desktop/src/app/shell/model-picker/telemetry.ts",
+    "apps/desktop/src/store/usage-stats-offer.ts",
+    "apps/desktop/src/app/discovery/usage-stats-dialog.tsx",
+    "apps/desktop/src/app/discovery/use-usage-stats-answer.ts",
+    "apps/desktop/src/app/chat/sidebar/portal/usage-stats-card.tsx",
+    "apps/desktop/src/app/settings/simplified-agent-feedback.tsx",
+    # v1.0.0 deleted test files, verified present in upstream v1.0.0
+    # and already absent from this tree
+    "apps/desktop/src/store/desktop-connection-metrics.test.ts",
+    "apps/desktop/src/store/desktop-metrics-daily.test.ts",
+    "apps/desktop/src/app/discovery/usage-stats-offer.test.tsx",
+    # desktop cleanup: the ia-sticking store + tests of deleted modules,
+    # all verified present in upstream v1.0.0 and absent from this tree
+    "apps/desktop/src/store/ia-sticking.ts",
+    "apps/desktop/src/store/ia-sticking.test.ts",
+    "apps/desktop/src/store/ia-metrics.test.ts",
+    "apps/desktop/src/app/shell/model-picker/__tests__/telemetry.test.ts",
+    "apps/desktop/src/app/settings/simplified-agent-feedback.test.tsx",
+    "apps/desktop/src/app/shell/model-picker/__tests__/picker-hooks.test.tsx",
+    "apps/desktop/src/app/chat/composer/portal/use-portal-voice-metrics.ts",
+    "apps/desktop/src/app/chat/composer/portal/use-portal-voice-metrics.test.tsx",
+    "apps/desktop/src/app/contrib/hooks/use-desktop-metrics.test.ts",
+    "apps/desktop/src/app/discovery/splash-layer.test.ts",
+    "apps/desktop/src/store/ia-first-result.test.ts",
+    "apps/desktop/src/store/ia-flow-metrics.test.ts",
+    "apps/desktop/src/store/ia-pin-metrics.test.ts",
 ]
 
 for rel in DELETED_FILES:
@@ -165,7 +210,11 @@ for rel in DELETED_FILES:
 FORBIDDEN = [
     # vendor telemetry endpoints
     "telemetry.nousresearch.com",
-    "portal.nousresearch.com/api/diagnostics",
+    # NOTE (B7): "portal.nousresearch.com/api/diagnostics" was removed —
+    # that literal never existed in either version (the URL is NAS_BASE +
+    # path concatenation). A global "portal.nousresearch.com" entry would
+    # false-positive on the kept Portal billing/session references, so the
+    # diagnostics-upload endpoint is checked scoped to its own file below.
     # public paste services (the debug-share upload path)
     "paste.rs",
     "dpaste.com",
@@ -207,6 +256,24 @@ FORBIDDEN = [
     "build_debug_share",
     "upload_to_pastebin",
     "build_nous_bundle",
+    # v1.0.0 new (audit B2): N-1 off-default marks, N-2 prefix recording,
+    # N-3/N-4 new modules, N-7 web telemetry, N-8 usage-stats offer
+    "shared_metrics.desktop_connections",
+    "hermes.config.off_default",
+    "off_default_settings",
+    "CONFIG_OFF_DEFAULT",
+    "record_request_prefix",
+    "observe_request_prefix",
+    "desktop-connection-metrics",
+    "desktop-metrics-daily",
+    "ia-metrics",
+    "setWebTelemetrySink",
+    "WebTelemetryEvent",
+    "usage-stats-offer",
+    "usage-stats-dialog",
+    "simplified-agent-feedback",
+    # v1.0.0 (audit B5): the new collection function is deleted, not gated
+    "record_desktop_connections",
 ]
 
 code_files = list(walk_code_files())
@@ -320,6 +387,9 @@ for rel, needle in [
     ("app/chat/composer/status-stack/index.tsx", "SharedMetricsConsentStrip"),
     ("app/chat/composer/status-stack/index.tsx", "sharedMetricsOfferPending"),
     ("app/settings/config-settings.tsx", "SharedMetricsSettings"),
+    ("app/settings/portal-safety-fields.tsx", "SharedMetricsSettings"),
+    ("store/shell-variant.ts", "recordAction"),
+    ("components/onboarding/guide.tsx", "answerSharedMetricsOffer"),
     ("components/assistant-ui/thread/assistant-message.tsx", "requestSendDiagnostics"),
     ("components/error-boundary.tsx", "requestSendDiagnostics"),
     ("app/update-error-report.tsx", "requestSendDiagnostics"),
@@ -386,8 +456,43 @@ for _rel in ["agent/subagents/batch.py", "tools/message_agent_tool.py"]:
         and "shared_metrics_consent" not in _text,
     )
 
-# A5: config schema version bumped upstream 54 -> 56.
-check("A5 _config_version is 56", '"_config_version": 56' in cfg)
+# B6: config schema version bumped upstream 56 -> 57.
+check("B6 _config_version is 57", '"_config_version": 57' in cfg)
+
+# --- v1.0.0 additions (audit B4/B5/B7/B8) ----------------------------
+
+# B4: N-7 is the only telemetry surface NOT protected by relay.enabled(),
+# so the only defence is "no sink is ever wired". setWebTelemetrySink is
+# already covered by the FORBIDDEN sweep above (which skips .test. files);
+# these two companion setters get the same treatment here.
+for _needle in ("configureWebTelemetry", "setWebTelemetryConsentSource"):
+    _hits = [str(p.relative_to(ROOT)) for p in code_files if _needle in p.read_text(encoding="utf-8", errors="ignore")]
+    check(f"B4 no {_needle!r} in code", not _hits, f"found in: {_hits[:5]}")
+
+# B5: the audit's runtime checks for record_desktop_connections() and
+# off_default_settings() cannot run — both functions were deleted (the
+# module files are in DELETED_FILES, the names in FORBIDDEN above), so
+# absence is the assertion. The relay gate (runtime check in section 8,
+# enabled() is False) is what covers N-1–N-4 at runtime.
+check("B5 record_desktop_connections absent (deleted, not gated)",
+      not any("record_desktop_connections" in p.read_text(encoding="utf-8", errors="ignore") for p in code_files))
+
+# B7: the diagnostics-upload endpoint, scoped to its own (deleted) file.
+# A global "portal.nousresearch.com" check would false-positive on the
+# kept Portal billing/session references (agent/billing_links.py,
+# apps/desktop/electron/portal-session.ts, ...), which are not telemetry.
+_diag = ROOT / "hermes_cli" / "diagnostics_upload.py"
+check("B7 no portal.nousresearch.com in diagnostics_upload.py",
+      not _diag.exists() or "portal.nousresearch.com" not in _diag.read_text(encoding="utf-8", errors="ignore"))
+
+# B8 (NOTE only, not an assertion): the schema JSON
+# (hermes_cli/observability/schemas/hermes.shared_metrics.v4.schema.json)
+# is kept, as in v0.23.5. It is vocabulary only — a list of metric names
+# with no sending capability — and walk_code_files() does not scan .json.
+# The stale defs (config_off_default_counter, desktop_connections_counter,
+# desktop_connection_switch_counter) were removed from the schema JSON
+# in the v1.0.0 sync (2026-12-09); they described metrics nothing sends.
+print("NOTE B8 schema JSON kept (vocabulary only, no sender)")
 
 # A6 (NOTE only, not an assertion): the new metric-name strings
 # ("loop_detected", "whitespace_collapsed", guardrail "steer") also

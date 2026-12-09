@@ -13,6 +13,14 @@ export const deBoot = {
       startingDesktopConnection: 'Desktop-Verbindung wird gestartet',
       startingHermesDesktop: 'Xinyuan Desktop wird gestartet…'
     },
+    // Die Boot-Texte der Webapp: ein Browser-Tab nennt nicht die Desktop-App (lib/boot-copy).
+    webapp: {
+      ready: 'Xinyuan ist bereit',
+      steps: {
+        startingConnection: 'Verbindung wird gestartet',
+        startingHermes: 'Xinyuan wird gestartet…'
+      }
+    },
     errors: {
       backgroundExited: 'Der Xinyuan-Hintergrundprozess wurde beendet.',
       backgroundExitedDuringStartup: 'Der Xinyuan-Hintergrundprozess wurde während des Starts beendet.',
@@ -74,6 +82,7 @@ export const deBoot = {
       signedInMessage: 'Wird mit dem Remote-Gateway neu verbunden…',
       signInIncompleteTitle: 'Sign-in unvollständig',
       signInIncompleteMessage: 'Das Anmeldefenster wurde geschlossen, bevor die Authentifizierung abgeschlossen war.',
+      browserSignInIncompleteMessage: 'Die Anmeldung wurde im Browser nicht abgeschlossen.',
       signInFailed: 'Sign-in fehlgeschlagen',
       signInToRemoteGateway: 'Beim Remote-Gateway anmelden',
       signInWithProvider: provider => `Mit ${provider} anmelden`,

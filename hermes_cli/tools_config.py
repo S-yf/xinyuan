@@ -4,7 +4,7 @@ import json as _json
 import logging
 import os
 from pathlib import Path
-from typing import Dict, List, NoReturn, Optional, Set
+from typing import Any, Dict, List, NoReturn, Optional, Set
 
 from hermes_cli.cli_output import print_info as _print_info
 from hermes_cli.colors import Colors, color
@@ -157,7 +157,7 @@ _OPENAI_VOICE_KEY = _key("VOICE_TOOLS_OPENAI_KEY", "OpenAI API key", "https://pl
 _ELEVENLABS_KEY = _key("ELEVENLABS_API_KEY", "ElevenLabs API key", "https://elevenlabs.io/app/settings/api-keys")
 _DEEPINFRA_KEY = _key("DEEPINFRA_API_KEY", "DeepInfra API key", "https://deepinfra.com/dash/api_keys")
 
-TOOL_CATEGORIES = {
+TOOL_CATEGORIES: dict[str, dict[str, Any]] = {
     "tts": {
         "name": "Text-to-Speech", "icon": "🔊",
         "providers": [
@@ -262,7 +262,7 @@ TOOL_CATEGORIES = {
         "providers": [
             _row("Local Browser", "★ recommended · free", "Headless Chromium, no API key needed", browser_provider="local",
                  browser_engine="auto", post_setup="chromium"),
-            _row("Lightpanda", "free · local · no Chromium", "Zig headless browser spawned by Hermes, text-only (no screenshots)",
+            _row("Lightpanda", "free · local · no Chromium", "Zig headless browser spawned by Xinyuan, text-only (no screenshots)",
                  browser_provider="local", browser_engine="lightpanda", post_setup="lightpanda"),
             # Browser Use hosts its own Chromium, so the local-Chromium install and readiness gate must not
             # apply (with "chromium" this row read "needs setup" forever on machines without a local build).
@@ -355,7 +355,7 @@ def toolsets_partially_stripped(config: dict, enabled_toolsets: set[str]) -> dic
     from tools.toolsets import resolve_toolset, validate_toolset
 
     disabled = [n.strip() for n in parse_config_string_list((config.get("agent") or {}).get("disabled_toolsets")) if n.strip()]
-    report: dict[str, tuple[list[str], list[str]]] = {}
+    report: dict[str, tuple[list[str], list[str], str]] = {}
     for name in sorted(enabled_toolsets):
         tools = set(resolve_toolset(name)) if validate_toolset(name) else set()
         by: dict[str, set[str]] = {}
@@ -732,7 +732,10 @@ def tools_command(args=None, first_install: bool = False, config: dict | None = 
 
     global_idx = _add_row("Configure all platforms (global)", len(platform_keys) > 1)
     reconfig_idx = _add_row("Reconfigure an existing tool's provider or API key")
-    mcp_idx = _add_row("Configure MCP server tools", bool(config.get("mcp_servers")))
+    from hermes_cli.mcp_config import server_configs_with_sources
+
+    has_mcp_servers = bool(server_configs_with_sources(config.get("mcp_servers") or {})[0])
+    mcp_idx = _add_row("Configure MCP server tools", has_mcp_servers)
     done_idx = _add_row("Done")
 
     while True:

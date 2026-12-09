@@ -38,6 +38,10 @@ _ABORTED = {"failed": True, "turn_exit_reason": "system_aborted"}
 # The store latch allows one snapshot per 24h; re-reading it hourly keeps task starts cheap.
 _SNAPSHOT_RECHECK_NS = 3_600 * 1_000_000_000
 
+# How long a caller waits for its own marks to reach the store: past a cold store's 5s schema busy
+# timeout, well inside the Desktop backend's 30s request timeout.
+_SAVED_WAIT_TIMEOUT = 10.0
+
 
 def _text(event: dict[str, Any], key: str) -> str:
     return str(event.get(key) or "")
@@ -306,8 +310,8 @@ class _Runtime:
             return
         from .shared_metrics_snapshot import collect_install_snapshot
 
-        fields = collect_install_snapshot(_raw_config())
-        self._mark(session, None, contract.INSTALL_SNAPSHOT_MARK, fields)
+        config = _raw_config()
+        self._mark(session, None, contract.INSTALL_SNAPSHOT_MARK, collect_install_snapshot(config))
 
     def _mark(
         self, session: _MetricsSession, task: _TaskRun | None, name: str, data: dict[str, str]
@@ -665,6 +669,8 @@ class _Runtime:
         self._safe(self.relay.subscribers.deregister, self._subscriber_name)
         self.host.release_managed_execution(self._subscriber_name)
         self._registered = False
+        # Shutdown deregisters without going through deactivate(); wake waiters and stop late waits.
+        self.subscriber.deactivate()
 
     def deactivate(self) -> None:
         """Stop collection without exporting locally aggregated metrics."""
@@ -1027,9 +1033,10 @@ class _Runtime:
         route, usage = model_call.fields, event.get("usage")
         task.cost.add_call(route, usage)
         expected = self._consume_cold(self._cold_key(session.session_id))
+        diverged_at = session.efficiency.answer_prefix()
         cause = session.efficiency.observe_cache(route, usage, model_call.started_ns, monotonic_ns(), expected=expected)
         if cause is not None:
-            self._emit_rows(session, [eff.cache_break_row(cause, route)])
+            self._emit_rows(session, [eff.cache_break_row(cause, route, diverged_at)])
 
     @staticmethod
     def _cold_key(session_id: str) -> str:
@@ -1055,6 +1062,7 @@ class _Runtime:
         Several causes before one cold read are one break (the first cause names it)."""
         if self._announce_cold(self._cold_key(session_id)):
             self._emit_rows(None, [eff.cache_break_row(cause, route)])
+
 
     def record_session_tools(self, session_id: str, agent: Any, tools_for_api: list) -> None:
         session = self._session({"session_id": session_id}) if session_id else None
@@ -1230,13 +1238,19 @@ class _Runtime:
         self._with_scope_stack(self.relay.scope.event, mark, data=data, metadata=self._event_metadata())
 
     def record_process_marks_saved(self, marks: list[tuple[str, dict[str, Any]]]) -> int:
-        """Emit ``marks`` and wait for the store; how many settled without a store error."""
+        """Emit ``marks`` and wait for the store; how many settled without a store error.
+
+        Waits for these marks only: ``subscribers.flush()`` would also wait for every managed
+        tool/LLM call in flight in ANY session, stalling an OAuth start behind someone's long tool."""
+        if not marks:
+            return 0
         ticket = uuid.uuid4().hex
         metadata = {**self._event_metadata(), contract.COMMIT_TICKET_KEY: ticket}
-        for mark, data in marks:
-            self._with_scope_stack(self.relay.scope.event, mark, data=data, metadata=metadata)
-        self.relay.subscribers.flush()
-        return self.subscriber.take_saved(ticket)
+        # Tracked before the first emit: delivery may land on Relay's thread before emit returns.
+        with self.subscriber.awaiting(ticket, len(marks)) as wait:
+            for mark, data in marks:
+                self._with_scope_stack(self.relay.scope.event, mark, data=data, metadata=metadata)
+            return wait(_SAVED_WAIT_TIMEOUT)
 
     def record_auxiliary_tokens(self, event: dict[str, Any]) -> None:
         tokens = fields_.model_token_fields(

@@ -3,6 +3,7 @@ import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { ErrorState } from '@/components/ui/error-state'
 import { useI18n } from '@/i18n'
+import { requestClassicRecovery } from '@/store/shell-presentation'
 
 export interface ErrorBoundaryFallbackProps {
   error: Error
@@ -153,6 +154,7 @@ export function RootErrorBoundary({ children }: { children: ReactNode }) {
 
 function RootErrorFallback({ error, reset }: ErrorBoundaryFallbackProps) {
   const { t } = useI18n()
+  const portalShell = typeof document !== 'undefined' && document.documentElement.getAttribute('data-shell') === 'portal'
 
   return (
     <div
@@ -181,6 +183,26 @@ function RootErrorFallback({ error, reset }: ErrorBoundaryFallbackProps) {
         <Button className="font-semibold" onClick={reset} size="lg">
           {t.common.retry}
         </Button>
+        {portalShell && (
+          <Button
+            onClick={() => {
+              // Through the shared preference store (writeKey + outbox), never a raw
+              // localStorage write: a direct write loses to the machine snapshot on the next
+              // boot and re-traps the user in the crash.
+              try {
+                requestClassicRecovery()
+              } catch (error) {
+                // The recovery must still leave the crashed window.
+                console.error('[error-boundary] could not persist the classic choice', error)
+              }
+              document.documentElement.removeAttribute('data-shell')
+              window.location.reload()
+            }}
+            variant="outline"
+          >
+            {t.simplifiedAgents.switchBackToClassic}
+          </Button>
+        )}
         <Button onClick={() => window.location.reload()} variant="text">
           {t.errors.reloadWindow}
         </Button>

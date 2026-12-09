@@ -373,9 +373,8 @@ method("shared_metrics.desktop_feature_use", params=SharedMetricsDesktopFeatureU
 
 
 class SharedMetricsDesktopFrictionParams(ProfileParams):
-    """``kind`` notice_dismissed|error_toast|renderer_crash|backend_disconnect|slow_frame; ``detail`` a
-    closed code-defined word for that kind (notice id, error category, crash reason, drop reason, frame
-    duration bucket), never message text."""
+    """A Desktop friction kind and its code-defined detail (e.g. limit_card_shown / free_plan_limit).
+    Both are checked against the shared metrics vocabulary; never send message text."""
 
     kind: str
     detail: str
@@ -422,7 +421,7 @@ class SharedMetricsDesktopModeDay(Params):
 
 class SharedMetricsDesktopActionDay(Params):
     action: str
-    via: Literal["click", "menu", "palette", "shortcut"]
+    via: Literal["click", "menu", "palette", "shortcut", "state"]
     count: int
 
 
@@ -464,6 +463,8 @@ class SharedMetricsDesktopLongFramesParams(ProfileParams):
 method("shared_metrics.desktop_long_frames", params=SharedMetricsDesktopLongFramesParams,
        result=SharedMetricsDesktopDailyResult,
        doc="Record one finished Desktop day's long-frame histogram (uncapped); recorded=false keeps it for a retry.")
+
+
 # ---- end v5 desktop ----
 
 
@@ -499,8 +500,13 @@ class ModelCapabilities(Result):
     ultrafast: bool = False
     # This account's Codex catalog lists ``daybreak_blue`` for the model (``agent/codex_service_tiers.py``).
     daybreak: bool = False
+    # A ``-900k`` variant's budget on this account's Codex catalog (``codex_service_tiers.extended_context_window``).
+    context_window: int | None = None
     reasoning: bool
     can_disable_reasoning: bool | None = None
+    # The model's explicitly declared effort levels (config ``reasoning_efforts`` or the managed
+    # catalog, ``agent.reasoning_effort.explicit_route_efforts``); absent = the full ladder.
+    reasoning_efforts: list[str] | None = None
 
 
 class ProviderLimit(Result):

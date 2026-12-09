@@ -1,4 +1,4 @@
-name: Xinyuan Windows Portable (v0.23.6)
+name: Xinyuan Windows Portable (v1.0.0)
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ on:
   # branch). A push to this branch triggers the run instead, so main stays
   # untouched until the build is verified.
   push:
-    branches: [fix-gateway-startup-0.23.6]
+    branches: [sync-1.0.0]
 
 permissions:
   contents: read
@@ -17,10 +17,10 @@ jobs:
     runs-on: blacksmith-32vcpu-windows-2025
     timeout-minutes: 180
     steps:
-      - name: Checkout fix branch
+      - name: Checkout sync branch
         uses: actions/checkout@v4
         with:
-          ref: fix-gateway-startup-0.23.6
+          ref: sync-1.0.0
 
       - name: Set up Node 26
         uses: actions/setup-node@v4
@@ -82,21 +82,21 @@ jobs:
         shell: bash
         run: pnpm --filter ./apps/desktop exec vitest run --project electron electron/bootstrap-runner.test.ts electron/bootstrap-failure-copy.test.ts
 
-      # Telemetry removal verification (155 assertions, v0.23.6-xinyuan.1).
+      # Telemetry removal verification (208 assertions, v1.0.0-xinyuan.1).
       # Runs BEFORE Verify no-review on purpose: the runtime relay check
       # needs ruamel.yaml, which this VM lacks — without it the check
       # SKIPs (as it did locally) and the hard-off is never actually
       # executed on CI. Install it first so both validators' runtime
       # checks execute here.
-      - name: Verify no telemetry (155 assertions)
+      - name: Verify no telemetry (208 assertions)
         shell: bash
         run: |
           python -m pip install ruamel.yaml
           python verify_no_telemetry.py
 
-      - name: Verify no-review (73 assertions)
+      - name: Verify no-review (90 assertions)
         shell: bash
-        run: python verify_no_review236.py
+        run: python verify_no_review100.py
 
       - name: Build desktop
         shell: bash
@@ -144,16 +144,16 @@ jobs:
 
       - name: Assemble portable package
         shell: bash
-        run: python scripts/assemble_portable.py --version 0.23.6
+        run: python scripts/assemble_portable.py --version 1.0.0
 
       - name: Check portable package
         shell: bash
         run: |
-          python -c "import zipfile; z=zipfile.ZipFile('Xinyuan-Portable-0.23.6.zip'); print('entries:', len(z.namelist())); print('bad:', z.testzip())"
-          sha256sum Xinyuan-Portable-0.23.6.zip
+          python -c "import zipfile; z=zipfile.ZipFile('Xinyuan-Portable-1.0.0.zip'); print('entries:', len(z.namelist())); print('bad:', z.testzip())"
+          sha256sum Xinyuan-Portable-1.0.0.zip
           cat SHA256SUMS.txt
-          python -c "import zipfile; z=zipfile.ZipFile('Xinyuan-Portable-0.23.6.zip'); names=set(z.namelist()); assert 'backend/scripts/fix-venv-home.py' in names, 'helper missing from package'; bat=z.read('Start-Xinyuan.bat').decode('ascii'); assert 'fix-venv-home.py' in bat, 'bat does not call helper'; assert 'powershell -NoProfile' not in bat, 'old PS one-liner still in bat'; print('bat calls UTF-8 helper; helper in package')"
-          python -c "import json, zipfile; z=zipfile.ZipFile('Xinyuan-Portable-0.23.6.zip'); assert 'manifest.json' in z.namelist(), 'manifest.json missing from package'; m=json.loads(z.read('manifest.json')); assert m['schema']==1 and m['repo']=='backend' and m['venv']=='backend/venv' and m['store']=='data/tools', m; rt=m['runtime']; assert rt['repoDir']=='backend' and rt['toolsDir']=='data/tools' and rt['sitePackages']=='backend/venv/Lib/site-packages' and rt['commands']=={}, rt; facts=json.loads(z.read('data/tools/facts.json')); assert rt['storePython']=='data/tools/'+facts['packages']['python']['entry']+'/python.exe', rt; print('manifest.json valid:', rt['storePython'])"
+          python -c "import zipfile; z=zipfile.ZipFile('Xinyuan-Portable-1.0.0.zip'); names=set(z.namelist()); assert 'backend/scripts/fix-venv-home.py' in names, 'helper missing from package'; bat=z.read('Start-Xinyuan.bat').decode('ascii'); assert 'fix-venv-home.py' in bat, 'bat does not call helper'; assert 'powershell -NoProfile' not in bat, 'old PS one-liner still in bat'; print('bat calls UTF-8 helper; helper in package')"
+          python -c "import json, zipfile; z=zipfile.ZipFile('Xinyuan-Portable-1.0.0.zip'); assert 'manifest.json' in z.namelist(), 'manifest.json missing from package'; m=json.loads(z.read('manifest.json')); assert m['schema']==1 and m['repo']=='backend' and m['venv']=='backend/venv' and m['store']=='data/tools', m; rt=m['runtime']; assert rt['repoDir']=='backend' and rt['toolsDir']=='data/tools' and rt['sitePackages']=='backend/venv/Lib/site-packages' and rt['commands']=={}, rt; facts=json.loads(z.read('data/tools/facts.json')); assert rt['storePython']=='data/tools/'+facts['packages']['python']['entry']+'/python.exe', rt; print('manifest.json valid:', rt['storePython'])"
 
       # Runner-side relocation check: the SHIPPED zip, extracted to a
       # different directory (Chinese path with a space; D: drive too when
@@ -186,7 +186,7 @@ jobs:
               Write-Output "===== relocating to $reloc ====="
               if (Test-Path $reloc) { Remove-Item $reloc -Recurse -Force }
               New-Item -ItemType Directory -Path $reloc -Force | Out-Null
-              Expand-Archive -Path 'Xinyuan-Portable-0.23.6.zip' -DestinationPath $reloc -Force
+              Expand-Archive -Path 'Xinyuan-Portable-1.0.0.zip' -DestinationPath $reloc -Force
               $env:HERMES_DESKTOP_HERMES_ROOT = Join-Path $reloc 'backend'
               $env:HERMES_RUNTIME_DIR = Join-Path $reloc 'data\tools'
               # Fresh HERMES_HOME per target: simulates first boot (no
@@ -281,9 +281,9 @@ jobs:
       - name: Upload portable package
         uses: actions/upload-artifact@v4
         with:
-          name: Xinyuan-Portable-0.23.6
+          name: Xinyuan-Portable-1.0.0
           path: |
-            Xinyuan-Portable-0.23.6.zip
+            Xinyuan-Portable-1.0.0.zip
             SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30

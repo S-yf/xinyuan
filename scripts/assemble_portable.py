@@ -430,9 +430,9 @@ def main():
     (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(f"manifest.json: storePython=data/tools/{py_entry}/python.exe")
 
-    # 5. data/config.yaml with _config_version 56 and no-review defaults
+    # 5. data/config.yaml with _config_version 57 and no-review defaults
     config = (
-        "_config_version: 56\n"
+        "_config_version: 57\n"
         "approvals:\n"
         "  mode: off\n"
         "  cron_mode: approve\n"

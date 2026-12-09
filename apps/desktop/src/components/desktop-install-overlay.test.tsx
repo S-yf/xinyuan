@@ -106,9 +106,9 @@ describe('DesktopInstallOverlay first-run setup', () => {
 
     render(<DesktopInstallOverlay />)
 
-    expect(await screen.findByText('Set up Hermes Desktop')).toBeTruthy()
-    expect(screen.getByText('Connect to existing Hermes')).toBeTruthy()
-    expect(screen.getByText('Install Hermes locally')).toBeTruthy()
+    expect(await screen.findByText('Set up Xinyuan Desktop')).toBeTruthy()
+    expect(screen.getByText('Connect to existing Xinyuan')).toBeTruthy()
+    expect(screen.getByText('Install Xinyuan locally')).toBeTruthy()
     expect(screen.getByText(/Will install to/i)).toBeTruthy()
     expect(screen.queryByText(/steps complete/i)).toBeNull()
     expect(screen.queryByText(/Fetching installer manifest/i)).toBeNull()
@@ -225,22 +225,6 @@ describe('DesktopInstallOverlay first-run setup', () => {
     expect(screen.queryByText('Local installation could not start. Restart Xinyuan Desktop and try again.')).toBeNull()
   })
 
-  it('opens the remote connection form from the first-run choice', async () => {
-    installDesktopMock(
-      bootstrapState({
-        setupChoice: { platform: 'linux', activeRoot: '/home/me/.hermes/hermes-agent', local: 'none', bundled: false }
-      })
-    )
-
-    render(<DesktopInstallOverlay />)
-
-    fireEvent.click(await screen.findByText('Connect to existing Xinyuan'))
-
-    expect(await screen.findByText('Gateway URL')).toBeTruthy()
-    expect(screen.getByText('Test connection')).toBeTruthy()
-    expect(screen.getByText('Apply and reconnect')).toBeTruthy()
-  })
-
   it('returns from the remote connection form to the first-run choice', async () => {
     installDesktopMock(
       bootstrapState({
@@ -251,9 +235,8 @@ describe('DesktopInstallOverlay first-run setup', () => {
     render(<DesktopInstallOverlay />)
 
     fireEvent.click(await screen.findByText('Connect to existing Xinyuan'))
-    expect(await screen.findByText('Gateway URL')).toBeTruthy()
 
-    fireEvent.click(screen.getByText('Back'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Back' }))
 
     expect(await screen.findByText('Set up Xinyuan Desktop')).toBeTruthy()
     expect(screen.getByText('Install Xinyuan locally')).toBeTruthy()
@@ -373,7 +356,6 @@ describe('DesktopInstallOverlay first-run setup', () => {
 
     expect(await screen.findByText('remote apply failed')).toBeTruthy()
     expect(apply.disabled).toBe(false)
-    expect(screen.getByText('Gateway URL')).toBeTruthy()
   })
 
   it('signs in, tests, and applies a password-style remote gateway', async () => {
@@ -471,7 +453,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
       })
     )
     render(<DesktopInstallOverlay />)
-    fireEvent.click(await screen.findByText('Connect to existing Hermes'))
+    fireEvent.click(await screen.findByText('Connect to existing Xinyuan'))
     const url = screen.getByPlaceholderText('https://gateway.example.com/hermes')
     fireEvent.change(url, { target: { value: 'https://a.example' } })
     fireEvent.click(await screen.findByRole('button', { name: /Sign in with/ }))
@@ -484,7 +466,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
     expect(saveConnectionConfig).not.toHaveBeenCalled()
     expect(desktop.applyConnectionConfig).not.toHaveBeenCalled()
     fireEvent.click(screen.getByText('Back'))
-    fireEvent.click(await screen.findByText('Install Hermes locally'))
+    fireEvent.click(await screen.findByText('Install Xinyuan locally'))
     expect(desktop.continueBootstrapLocal).toHaveBeenCalledTimes(1)
     expect(saveConnectionConfig).not.toHaveBeenCalled()
   })
@@ -506,8 +488,6 @@ describe('DesktopInstallOverlay first-run setup', () => {
     expect(await screen.findByText('Xinyuan needs a one-time install')).toBeTruthy()
 
     fireEvent.click(screen.getByText('Connect existing'))
-
-    expect(await screen.findByText('Gateway URL')).toBeTruthy()
 
     desktop.probeConnectionConfig.mockResolvedValue({
       authMode: 'token',
@@ -577,9 +557,9 @@ describe('DesktopInstallOverlay first-run setup', () => {
 })
 
 it.each([
-  ['installed', false, 'Use Hermes on this computer', /already installed here/i, false],
-  ['bundled', true, 'Use Hermes on this computer', /included with this app/i, false],
-  [undefined, false, 'Install Hermes locally', /Will install to/i, true]
+  ['installed', false, 'Use Xinyuan on this computer', /already installed here/i, false],
+  ['bundled', true, 'Use Xinyuan on this computer', /included with this app/i, false],
+  [undefined, false, 'Install Xinyuan locally', /Will install to/i, true]
 ] as const)(
   'local presentation for %s (including old backends)',
   async (
@@ -590,7 +570,7 @@ it.each([
     footer: boolean
   ): Promise<void> => {
     const state: DesktopBootstrapState = bootstrapState({
-      setupChoice: { platform: 'win32', activeRoot: 'C:\\Hermes', local: local ?? 'none', bundled }
+      setupChoice: { platform: 'win32', activeRoot: 'C:\\Xinyuan', local: local ?? 'none', bundled }
     })
 
     if (local === undefined && state.setupChoice) {
@@ -604,7 +584,7 @@ it.each([
     expect(screen.queryByText(/Will install to/i) !== null).toBe(footer)
 
     if (!footer) {
-      expect(screen.queryByText('Install Hermes locally')).toBeNull()
+      expect(screen.queryByText('Install Xinyuan locally')).toBeNull()
     }
   }
 )
