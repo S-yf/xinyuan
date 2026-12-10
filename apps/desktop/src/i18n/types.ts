@@ -2318,15 +2318,6 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
       securityAuditDesc: string
       backup: string
       backupDesc: string
-      debugShare: string
-      debugShareDesc: string
-      debugShareConfirm: string
-      debugShareConfirmDesc: string
-      debugShareRunning: string
-      debugShareLinks: string
-      debugShareFailed: string
-      copyLink: string
-      linkCopied: string
       curator: string
       curatorDesc: string
       curatorPaused: string
