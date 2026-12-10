@@ -44,6 +44,7 @@ import { dropAgentSidebarPreferences, migrateAgentSidebarPreferences } from './a
 import { dropQueuedLaunchPicksForProfile, migrateQueuedLaunchPicksForProfile } from './composer-queued-pick'
 import { dropStatusDrawersForProfile, migrateStatusDrawersForProfile } from './composer-status-drawer'
 import { registryConnectionKind } from './connection-registry-state'
+import { clearDurableStatusState } from './durable-status-holds'
 import { dialedGatewayModeFor } from './gateway'
 import { dropPortalAgentProjects, rekeyPortalAgentProjects } from './portal-projects'
 import {

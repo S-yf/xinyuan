@@ -2,8 +2,7 @@ import { isBundledLocale, useI18n } from '@/i18n'
 import type { BundledLocale } from '@/i18n/types'
 
 /** The redesign's usage-stats offer (Figma 1335:32952, 1365:34379): the sidebar card, its short
- *  dialog and its tray entry. Classic keeps the composer strip and the long dialog
- *  (`t.sharedMetrics`). The promise is "a random ID", never "anonymous": that is what the
+ *  dialog and its tray entry. The promise is "a random ID", never "anonymous": that is what the
  *  product can truthfully say. */
 export interface UsageStatsCopy {
   card: {

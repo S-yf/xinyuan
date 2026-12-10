@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { getGlobalModelOptions } from '@/hermes'
 import { useI18n } from '@/i18n'
-import { Check, ChevronLeft, KeyRound, Loader2 } from '@/lib/icons'
+import { Check, ChevronDown, ChevronLeft, KeyRound, Loader2 } from '@/lib/icons'
 import { isSubmitEnter } from '@/lib/ime'
 import { connectsWithApiKey } from '@/lib/model-options'
 import { isProviderSetupErrorMessage } from '@/lib/provider-setup-errors'
@@ -17,6 +17,7 @@ import { $desktopBoot, type DesktopBootState } from '@/store/boot'
 import { $freeTierStatus, FREE_TIER_MODEL, freeTierSetupFailure } from '@/store/free-tier'
 import { openFreeTierSignIn } from '@/store/free-tier-sign-in'
 import { $setupReadyTick } from '@/store/live-sync'
+import { $localModelsEnabled } from '@/store/local-models-flag'
 import {
   $desktopOnboarding,
   ackFreeTierIntro,
@@ -30,6 +31,8 @@ import {
   type OnboardingContext,
   peekPendingProviderOAuth,
   refreshOnboarding,
+  saveOnboardingApiKey,
+  setOnboardingMode,
   startManualOnboarding,
   startProviderOAuth
 } from '@/store/onboarding'
@@ -40,7 +43,7 @@ import { $setupGuideOnboarding } from '@/store/shell-policy'
 import { usePortalShell } from '@/store/shell-variant'
 import type { OAuthProvider } from '@/types/hermes'
 
-import { DocsLink, FlowPanel } from './flow'
+import { DocsLink, FlowPanel, Status } from './flow'
 import { FreeTierSetupNotice } from './free-tier-setup-notice'
 import { GatewayAutostartCheckbox, useGatewayAutostartOffer } from './gateway-autostart-offer'
 import { DecodedLabel } from './glyph'
@@ -589,6 +592,18 @@ function Header({ page }: { page: boolean }) {
 }
 
 export const FEATURED_ID = 'nous'
+
+// Stand-in for the Nous row when the OAuth provider list could not be read
+// (it failed or came back empty, which drops the picker onto the key form).
+// Starting sign-in only needs the id; the backend's start reply decides the flow.
+const NOUS_FALLBACK: OAuthProvider = {
+  cli_command: 'hermes auth add nous',
+  docs_url: 'https://portal.nousresearch.com',
+  flow: 'device_code',
+  id: FEATURED_ID,
+  name: 'Nous Portal',
+  status: { logged_in: false }
+}
 
 const SHOW_ALL_KEY = 'hermes-onboarding-show-all-v1'
 

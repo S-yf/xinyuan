@@ -6,18 +6,6 @@ export const zhHantRedesign: RedesignOverlay = {
     emptyDesc: '此收件匣顯示此智慧體的例行任務傳送到這裡的結果。可在「例行任務」中查看例行任務的傳送設定與最近執行。',
     newResultsTitle: (count: number) => `${count} 則新的例行任務結果`
   },
-  sharedMetrics: {
-    collectedReliability:
-      '應用程式健康狀態：當機、啟動與回覆速度、更新、訊息平台連線、各類型連線的機器數量、它們的登入與啟動方式以及連線是否成功',
-    collectedMilestones: '設定：完成了哪些步驟、提供方連線、技能、外掛和例行任務的數量',
-    collectedUsage: '智慧體品質：未成功的編輯、損壞的工具呼叫、卡住的迴圈、每個任務的成本',
-    sending:
-      '如果你選擇分享，Xinyuan 每天傳送一次統計資料給 Nous，並附帶此智慧體的隨機 ID。除了一則 Xinyuan 已安裝的一次性記錄之外，你同意之前的統計資料永遠不會被傳送。你可以隨時在設定中變更。',
-    sendDesc: '僅限計數，每天傳送一次，並附帶此智慧體的隨機 ID。絕不包含你的訊息、檔案、路徑或錯誤文字。',
-    consentBody:
-      'Xinyuan 可以統計你的使用方式：對話長度、執行了哪些模型和工具，以及何時發生失敗。它絕不記錄你的訊息、檔案、路徑或錯誤文字。',
-    collectedActivity: '對話：長度、結果、錯誤類型、每日活躍時間'
-  },
   common: {
     bots: '智慧體'
   },

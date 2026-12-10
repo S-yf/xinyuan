@@ -7,19 +7,6 @@ export const frRedesign: RedesignOverlay = {
       "Cette boîte de réception affiche les résultats que les routines de cet agent envoient ici. Consultez les paramètres de livraison et les exécutions récentes d'une routine dans Routines.",
     newResultsTitle: (count: number) => `${count} nouveaux résultats de routines`
   },
-  sharedMetrics: {
-    collectedReliability:
-      'Santé de l’app : plantages, vitesse de démarrage et de réponse, mises à jour, connexions de messagerie, combien de machines de chaque type vous connectez, comment elles se connectent et démarrent, et si la connexion réussit',
-    sending:
-      'Si vous partagez, Xinyuan envoie les statistiques à Nous une fois par jour avec un identifiant aléatoire propre à cet agent. Hormis une note unique indiquant que Xinyuan a été installé, les statistiques d’avant votre accord ne sont jamais envoyées. Modifiez ce choix à tout moment dans les Paramètres.',
-    sendDesc:
-      'Uniquement des comptages, envoyés une fois par jour avec un identifiant aléatoire pour cet agent. Jamais vos messages, fichiers, chemins ni textes d’erreur.',
-    consentBody:
-      'Xinyuan peut compter la façon dont vous l’utilisez : durée des discussions, modèles et outils utilisés, et moments où quelque chose échoue. Il n’enregistre jamais vos messages, fichiers, chemins ni textes d’erreur.',
-    collectedActivity: 'Discussions : durée, résultat, type d’erreur, temps actif par jour',
-    collectedMilestones:
-      'Configuration : étapes terminées, connexions aux fournisseurs, nombre de skills, plugins et routines'
-  },
   firstRun: {
     intro: {
       greeting: 'Bonjour, je suis votre agent.'

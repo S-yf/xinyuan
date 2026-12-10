@@ -7,19 +7,6 @@ export const esRedesign: RedesignOverlay = {
       'Esta bandeja de entrada muestra los resultados que las rutinas de este agente envían aquí. Consulta la configuración de entrega y las ejecuciones recientes de una rutina en Rutinas.',
     newResultsTitle: (count: number) => `${count} resultados nuevos de rutinas`
   },
-  sharedMetrics: {
-    collectedReliability:
-      'Estado de la app: fallos, velocidad de inicio y de respuesta, actualizaciones, conexiones de mensajería, cuántas máquinas de cada tipo conectas, cómo inician sesión y arrancan, y si la conexión funciona',
-    sending:
-      'Si compartes, Xinyuan envía las estadísticas a Nous una vez al día con un ID aleatorio para este agente. Salvo un aviso único de que Xinyuan se instaló, las estadísticas de antes de aceptar nunca se envían. Puedes cambiarlo cuando quieras en Configuración.',
-    sendDesc:
-      'Solo recuentos, enviados una vez al día con un ID aleatorio para este agente. Nunca tus mensajes, archivos, rutas ni textos de error.',
-    consentBody:
-      'Xinyuan puede contar cómo lo usas: duración de los chats, qué modelos y herramientas se ejecutan y cuándo algo falla. Nunca registra tus mensajes, archivos, rutas ni textos de error.',
-    collectedActivity: 'Chats: duración, resultado, tipo de error, tiempo activo por día',
-    collectedMilestones:
-      'Configuración: qué pasos se completaron, conexiones con proveedores, cuántos skills, plugins y rutinas'
-  },
   connectorsPage: {
     dialog: {
       disconnectBody:

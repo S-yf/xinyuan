@@ -228,7 +228,6 @@ const CLASSIC_KEEPS: Record<string, string> = {
   ...keep(
     "a computer, in main's wording",
     'externalOpenFailed.missing.message',
-    'sharedMetrics.collectedMachine',
     'fileMenu.revealUnavailable',
     'boot.failure.repairHint',
     'promptNotices.desktopCommands.exportRemote',

@@ -10,18 +10,6 @@ export const enRedesign: RedesignOverlay = {
   gatewayAutostart: {
     changeLater: 'You can change this anytime in Settings → System → Startup.'
   },
-  sharedMetrics: {
-    collectedReliability:
-      'App health: crashes, startup and reply speed, updates, messaging connections, how many machines of each type you connect to, how they sign in and start up, and whether connecting works',
-    collectedMilestones: 'Setup: which steps finished, provider connections, how many skills, plugins and routines',
-    sending:
-      'If you share, Xinyuan sends stats to Nous once a day with a random ID for this agent. Apart from a one-time note that Xinyuan was installed, stats from before you opt in are never sent. Change this anytime in Settings.',
-    sendDesc:
-      'Counts only, sent once a day with a random ID for this agent. Never your messages, files, paths or error text.',
-    consentBody:
-      'Xinyuan can count how you use it: chat length, which models and tools run, and when something fails. It never records your messages, files, paths or error text.',
-    collectedActivity: 'Chats: length, outcome, error type, active time per day'
-  },
   appTour: {
     capabilities: {
       text: 'Skills, tools and plugins your agent can use. Add more here.'

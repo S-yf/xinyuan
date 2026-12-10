@@ -102,7 +102,8 @@ interface ModeOptionCopy {
   description: string
 }
 
-export interface Translations extends NoticeTranslations {
+export interface Translations extends NoticeTranslations, BillingTranslations {
+  simplifiedAgents: SimplifiedAgentsCopy
   /** A profile a plugin runs in a sandbox: its planned start, restart and stop. */
   sandbox: SandboxCopy
   /** This computer's gateway login service: onboarding checkbox + Settings row. */
@@ -2317,6 +2318,15 @@ export interface Translations extends NoticeTranslations {
       securityAuditDesc: string
       backup: string
       backupDesc: string
+      debugShare: string
+      debugShareDesc: string
+      debugShareConfirm: string
+      debugShareConfirmDesc: string
+      debugShareRunning: string
+      debugShareLinks: string
+      debugShareFailed: string
+      copyLink: string
+      linkCopied: string
       curator: string
       curatorDesc: string
       curatorPaused: string

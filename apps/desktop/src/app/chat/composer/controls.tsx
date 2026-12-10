@@ -21,10 +21,12 @@ import {
   ComposerCompactControlsSheet,
   ComposerCompactControlsTrigger
 } from './compact-controls-sheet'
-import { ACTIVE_ICON_BTN, GHOST_ICON_BTN } from './control-classes'
+import { ACTIVE_ICON_BTN, GHOST_ICON_BTN, PRIMARY_ICON_BTN } from './control-classes'
 import type { ConversationStatus } from './hooks/use-voice-conversation'
 import { ModelPill } from './model-pill'
+import { sendButtonDisabled } from './paused-reply'
 import { ReasoningPill } from './reasoning-pill'
+import { StartVoiceButton } from './start-voice-button'
 import type { ChatBarState, VoiceStatus } from './types'
 import { VoiceFan } from './voice-fan'
 import { VoiceMenu } from './voice-menu'
@@ -243,7 +245,6 @@ function ComposerPrimaryAction({
         aria-label={label}
         className={redesigned ? 'composer-send-label' : PRIMARY_ICON_BTN}
         disabled={sendButtonDisabled(disabled, canSubmit, sendWhileDisabled)}
-        onClick={() => recordAction(showStop ? 'composer.cancel' : 'composer.send', 'click')}
         onMouseDown={keepEditorFocus}
         size={redesigned ? 'sm' : undefined}
         type="submit"
