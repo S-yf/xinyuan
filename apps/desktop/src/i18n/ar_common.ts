@@ -74,4 +74,4 @@ export const arCommon = {
       toggle: open => `${open ? 'إظهار' : 'إخفاء'} الشريط الجانبي`
     }
   }
-} satisfies Pick<TranslationOverrides, 'common' | 'ui'>
+} satisfies Pick<TranslationOverrides, 'common' | 'freePlanLimit' | 'ui'>
