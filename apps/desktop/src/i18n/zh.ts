@@ -3928,7 +3928,7 @@ export const zhOverrides = {
       notAvailable: '此后端无法更新。',
       failed: '后端更新失败。',
       noReturn: '后端未恢复在线。更新可能未完成——请检查后端主机。',
-      owed: steps => `后端已更新，但仍有未完成项：${steps}。请重新运行 `hermes update` 以完成。`
+      owed: steps => `后端已更新，但仍有未完成项：${steps}。请重新运行 \`hermes update\` 以完成。`
     },
     // Update-status overlay + version-details (mechanism-aware update UI).
     appName: 'Xinyuan',
