@@ -21,11 +21,12 @@ Use any model you want — [Nous Portal](https://portal.nousresearch.com), OpenR
 ## 一、下载安装（普通用户看这里）
 
 1. 打开 **[Releases 下载页](https://github.com/xinyuan-ai/xinyuan/releases/latest)**
-2. 下载最新版（八个版本都保留，旧版地址不变）：
+2. 下载最新版（九个版本都保留，旧版地址不变）：
 
 | 版本 | 上游基线 | 下载 | 大小 |
 | --- | --- | --- | --- |
-| **v0.23.6-xinyuan.4**（最新） | 上游 v0.23.6（2026-12-01） | [Xinyuan-Portable-0.23.6.zip](https://github.com/xinyuan-ai/xinyuan/releases/download/v0.23.6-xinyuan.4/Xinyuan-Portable-0.23.6.zip) | 约 1433 MB |
+| **v1.0.0-xinyuan.1**（最新） | 上游 v1.0.0（2026-12-08） | [Xinyuan-Portable-1.0.0.zip](https://github.com/xinyuan-ai/xinyuan/releases/download/v1.0.0-xinyuan.1/Xinyuan-Portable-1.0.0.zip) | 约 1454 MB |
+| v0.23.6-xinyuan.4 | 上游 v0.23.6（2026-12-01） | [Xinyuan-Portable-0.23.6.zip](https://github.com/xinyuan-ai/xinyuan/releases/download/v0.23.6-xinyuan.4/Xinyuan-Portable-0.23.6.zip) | 约 1433 MB |
 | v0.23.6-xinyuan.3 | 上游 v0.23.6（2026-12-01） | [Xinyuan-Portable-0.23.6.zip](https://github.com/xinyuan-ai/xinyuan/releases/download/v0.23.6-xinyuan.3/Xinyuan-Portable-0.23.6.zip) | 约 1433 MB |
 | v0.23.6-xinyuan.2 | 上游 v0.23.6（2026-12-01） | [Xinyuan-Portable-0.23.6.zip](https://github.com/xinyuan-ai/xinyuan/releases/download/v0.23.6-xinyuan.2/Xinyuan-Portable-0.23.6.zip) | 约 1433 MB |
 | v0.23.6-xinyuan.1 | 上游 v0.23.6（2026-12-01） | [Xinyuan-Portable-0.23.6.zip](https://github.com/xinyuan-ai/xinyuan/releases/download/v0.23.6-xinyuan.1/Xinyuan-Portable-0.23.6.zip) | 约 642 MB |
@@ -68,7 +69,7 @@ for the separate MSIX/App Installer package and its update ownership.
 | --- | --- |
 | **上游仓库** | [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) |
 | **上游作者** | [Nous Research](https://nousresearch.com) |
-| **上游版本** | 上游正式版 **`v0.23.6`**（2026-12-02，提交 `a6d60eda`）；v0.23.4-xinyuan.1 基于上游 v0.23.4（提交 `8fc03744`）；旧版 v0.23.0-xinyuan.1 基于上游 `main` @ 2026-11-06（提交 `90d6b98f`） |
+| **上游版本** | 上游正式版 **`v1.0.0`**（2026-12-08，提交 `2e0157dd`）；v0.23.6-xinyuan.4 基于上游 v0.23.6（提交 `a6d60eda`）；旧版 v0.23.0-xinyuan.1 基于上游 `main` @ 2026-11-06（提交 `90d6b98f`） |
 | **开源协议** | MIT License |
 | **原始版权** | Copyright (c) 2025 Nous Research |
 

@@ -9,6 +9,7 @@
 - 上游基线（v0.23.4，本文第 15 节）：上游正式版 `v0.23.4`，提交 `8fc03744`（2026-11-24）
 - 上游基线（v0.23.5，本文第 16 节）：上游正式版 `v0.23.5`，提交 `a428f534`（2026-11-28）
 - 上游基线（v0.23.6，本文第 18 节）：上游正式版 `v0.23.6`，提交 `a6d60eda`（2026-12-01）
+- 上游基线（v1.0.0，本文第 22 节）：上游正式版 `v1.0.0`（"The Olympus Release"），提交 `2e0157dd`（2026-12-08）
 - 上游协议：MIT，Copyright (c) 2025 Nous Research（`LICENSE` 未做任何修改）
 
 > **版本号是怎么定的**：上一版取的是上游桌面端 `apps/desktop/package.json` 里的版本号（当时为
@@ -1261,3 +1262,43 @@ v0.23.6-xinyuan.1 的包解压后首次启动仍跑完整条 `install.ps1`：下
 - 本地静态校验（不执行包内代码）：解压 CRC 全过；SHA256 与 `SHA256SUMS.txt` 一致；`manifest.json` 在位且内容与修法一致；`Start-Xinyuan.bat` 纯 ASCII（含 `HERMES_RUNTIME_DIR`、调 UTF-8 helper、无 `HERMES_DESKTOP_PYTHON`）；`backend/scripts/fix-venv-home.py` 在包内；`data/config.yaml` 的 `_config_version` 为 56、去审查默认值就位；`backend/venv/Scripts/python.exe` 在位；`pyvenv.cfg` 含 `relocatable = true` 与 `PM_BUILT_KEY = true`（home 为 staging 构建机路径，属预期——`.bat` 在首次启动时重写，搬移验证已证）；`preinstalled.json`（Python 3.14.9+20261021，venv stamp 在位，10 个工具）；`install-stamp.json`（commit `ad25dbd0`、branch `fix-gateway-startup-0.23.6`）；`facts.json` 的 python entry 与 manifest 的 storePython 一致；无 `backend/.git` 目录（包内 `backend/.github/` 与 `backend/.gitattributes` 与 .3 轮相同，非 .git 目录）。
 - 便携包：`Xinyuan-Portable-0.23.6.zip`，**1,502,231,291 字节、63,215 个文件**（比 .3 多 3 个，即 `manifest.json` 与构建产物差异），SHA256 `10a9cf24b9f4bb9ddc7233ab52182b4d27ba97a1e04842ba2fd821127c4346b9`（与 `SHA256SUMS.txt` 一致）。分项（解压后）：`app/` 419.0 MiB、`backend/` 1251.0 MiB（其中 `backend/venv` 与 .3 相同量级）、`data/tools` 1716.7 MiB、`runtime/python` 184.9 MiB；解压后合计约 3.5 GiB，与 .3 相同。
 - 发布：main 快进合到分支头 `6d015d91`；打 tag `v0.23.6-xinyuan.4`（tag 对象 `13ddf0f4`），Release：https://github.com/xinyuan-ai/xinyuan/releases/tag/v0.23.6-xinyuan.4；README 改为八版本下载表（v0.23.6-xinyuan.4 最新 + v0.23.6-xinyuan.3 + v0.23.6-xinyuan.2 + v0.23.6-xinyuan.1 + v0.23.5-xinyuan.2 + v0.23.5-xinyuan.1 + v0.23.4 + v0.23.0，旧链接与文件名原样保留）。旧版七版原样未动。附件上传走 runner：一次性 workflow（run [47656138046](https://github.com/xinyuan-ai/xinyuan/actions/runs/47656138046)）从构建 run 的 artifact 取包、`gh release upload` 传到 Release，全绿；该 workflow 用完即从 main 删除。下载地址已验可用（HEAD 200，长度 1,502,231,291；SHA256SUMS.txt 内容与构建一致）。
+
+---
+
+## 22. 合并上游 v1.0.0（2026-12-10）
+
+### 22.1 同步内容
+
+- 上游正式版 `v1.0.0`（"The Olympus Release"，2026-12-08 发布，上游提交 `2e0157dd`），基线 main `f39012b1`；分支 `sync-1.0.0`，合并提交 `7befe4ad0`。
+- 全仓文件数由 28,401 变为 30,376；4,411 个文件不同、237 个删除、1,814 个新增；最大变化在 `apps/` 桌面端重构。104 个冲突文件、602 个文件重放定制、1,818 个 fork 增量文件重放；品牌清扫覆盖 731 个文件、2,817 行（`LICENSE`、`website/`、`skills/` 除外）。
+- 汉化：overlay 缺口重新生成（6,068 个英文键），28 个 v1.0.0 新增缺中文键已翻译，中文缺口由 519 降至 491；操作系统语言探测、"连接另一台电脑上的鑫源"措辞、本地安装卡片置前均已验证。
+- 配置模板 `_config_version` 由 56 升至 57；12 项安全相关配置默认值一个未变。
+
+### 22.2 去审查重审（全仓重审新增入口）
+
+- 22 个旧短路点无一搬家：16 个 AST 逐字相同，6 个函数体变化但短路位置仍有效。
+- 新增点 N7–N12：N7 `check_preconfirmed_command_guards` 必须新加短路（v1.0.0 中 `force=True` 仍会经过 floor/扫描未完成拒绝）；N8、N10 已被覆盖；N9 在去掉 `_check_sensitive_path` 后被覆盖；N11（数字型密钥脱敏）作为向外脱敏同类保留；N12（/yolo 开启收紧）不用处理。
+- 用户 2026-12-09 定夺去掉并折进本版的两个既有审查点：`_check_sensitive_path` 写路径硬拒绝（系统/凭据/`config.yaml`）、MCP trust gate（trust: untrusted 服务器工具调用须批，v1.0.0 还删了只读工具豁免）。
+- N3（A2A 卡签名验证 `verify_peer_card`）用户 2026-12-09 定夺**留着、按上游原样保留**，不去除；`security.py` 与上游 diff 为空，调用点仍为 2 处。
+- C1（`tools/delegate_tool_toolsets.py` 子代理工具集限制）不动；E1 与 N4/N5/N6（向外脱敏）保留。
+- 去审查验证脚本 `verify_no_review100.py` 共 90 项断言；审计报告见 `AUDIT-1.0.0-review-points.md`。
+
+### 22.3 遥测全关
+
+- 17 个旧遥测点全部仍在：15 个重新去除，2 个保留；新增 8 项遥测相关内容，但无新增对外通道。
+- 桌面端 `model-picker/telemetry.ts` 是不受既有 relay 开关保护的休眠独立 Web 埋点管线，已删文件并加防回归断言。
+- `debugShare`（向公开粘贴板上传诊断报告）已去除：它在类型检查修复时曾被当成普通功能补回，导致遥测检查 3 项失败（`paste.rs`、`dpaste.com`、`debugShare` 键），确认其本身就是对外传诊断数据的遥测后整段删掉；后端相关代码（`runDebugShare`、`upload_to_pastebin` 等）早已清干净。
+- 向外脱敏点 D-1 至 D-5 保留。遥测验证脚本 `verify_no_telemetry.py` 共 208 项断言；审计报告见 `TELEMETRY-audit-1.0.0.md`。
+
+### 22.4 构建（七次，第七次全绿）
+
+- 构建 run [48511990849](https://github.com/xinyuan-ai/xinyuan/actions/runs/48511990849)，约 16 分钟，20 步全部 success：Typecheck、Electron bootstrap tests、Verify no telemetry（**208 通过、0 失败**）、Verify no-review（**90 通过、0 失败、0 跳过**，其中 7 项运行时探针因缺参/缺模块跳过）、Build desktop、Electron builder、Assemble portable package、Check portable package、Relocate and smoke-test、Upload portable package。
+- 前六次均失败在验证步骤，逐轮收敛：第一次 `zh.ts` 中文模板字符串漏转义反引号（992 个类型错误）；第二次合并漏了上游新增 i18n 内容加遥测残留（179 个）；第三次 `ar_common.ts` 的 Pick 误删 `freePlanLimit`（4 个）；第四次 Electron bootstrap 的 catch 变量未收窄与空数组默认值推成 `never[]`（2 个）；第五次遥测检查 3 项失败（`debugShare`，见 22.3）；第六次去审查检查 2 项失败，均为验证脚本自身的 bug（N3 哈希值是在 Python 3.12 上算的 16 字符，CI 用 Python 3.14 得另一值且函数返回 20 字符；N1 计数把 `def` 定义行也算进去了），产品代码未动。
+- 上传曾卡在 GitHub 侧对象存储/ref 层可见性不一致（API 建分支反复 422、树对象间歇 404/自行翻转），后经用户授权的一次性细粒度 token（Contents + Workflows 读写）用 `git push` 推上分支，token 用完即删；该问题与同步内容无关，社区帖 [#215217](https://github.com/orgs/community/discussions/215217) 已记录。
+
+### 22.5 打包与发布
+
+- 搬移验证（run 48511990849 第 19 步）：解压到 `C:\runner\_work\_temp\中文路径测试 Xinyuan-Portable`（中文+空格路径；runner 上无 D: 盘，盘符未测——搬移逻辑与 v0.23.6 相同，需用户在 Windows 上实测 D: 盘）。跑真实的 `Start-Xinyuan.bat` 后 `gateway ensure --json` rc=0、state=`ready`、endpoint=`http://127.0.0.1:49493`、code_sha=`4ac2de09fd95`；stdio 日志打出 `Xinyuan Gateway Starting...` 横幅；`gateway status` 在 ensure 后与 30 秒后均为 rc=0、同一 PID，守护进程持续运行；`pyvenv.cfg home` 与搬移后路径一致；pm 认 chromium/cua-driver/git/python/node 全部 True；store 文件清单在启动前后一致。
+- 本地静态校验（不执行包内代码）：解压 CRC 全过；SHA256 与 `SHA256SUMS.txt` 一致；`manifest.json` 在位且有效（schema 1，repo=backend、venv=backend/venv、store=data/tools）；`Start-Xinyuan.bat` 纯 ASCII；`install-stamp.json`（commit `4ac2de09fd95`，baseVersion/displayVersion 1.0.0）、`preinstalled.json` 在位；预装工具齐全（PortableGit 2.56.1、uv 0.13.5、Python 3.14.9、node 26.12.1、npm、pnpm、ffmpeg、ripgrep、Chromium、cua-driver 0.52.0）；`backend/venv` 在位；`data/config.yaml` 的 `_config_version` 为 57、去审查默认值就位；无 `backend/.git`、无 `.hermes-bootstrap-complete`。
+- 便携包：`Xinyuan-Portable-1.0.0.zip`，**1,524,276,723 字节、65,601 个文件**，SHA256 `a5d1000b3664fe3eff306aacd1b9dafd800cc778058a523394225ff9ff156d0f`（与 `SHA256SUMS.txt` 一致）。
+- 发布：main 快进合到分支头；打 tag `v1.0.0-xinyuan.1`，Release：https://github.com/xinyuan-ai/xinyuan/releases/tag/v1.0.0-xinyuan.1；README 改为九版本下载表（v1.0.0-xinyuan.1 最新 + v0.23.6-xinyuan.4 + v0.23.6-xinyuan.3 + v0.23.6-xinyuan.2 + v0.23.6-xinyuan.1 + v0.23.5-xinyuan.2 + v0.23.5-xinyuan.1 + v0.23.4 + v0.23.0，旧链接与文件名原样保留）。旧版八版原样未动。附件上传走 runner：一次性 workflow 从构建 run 的 artifact 取包、`gh release upload` 传到 Release，全绿；该 workflow 用完即从 main 删除。下载地址已验可用（HEAD 200，长度 1,524,276,723；SHA256SUMS.txt 内容与构建一致）。
