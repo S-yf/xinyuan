@@ -188,7 +188,7 @@ function installScriptKind() {
   return process.platform === 'win32' ? 'powershell' : 'posix'
 }
 
-function resolveLocalInstallScript(sourceRepoRoot, extraRoots = []) {
+function resolveLocalInstallScript(sourceRepoRoot, extraRoots = [] as string[]) {
   // Packaged builds ship the repository tree under <package>/backend, so a
   // local install script can live in more than one root: the dev checkout
   // (SOURCE_REPO_ROOT) and any packaged roots the caller passes in
@@ -434,7 +434,7 @@ async function resolveInstallScript({
   hermesHome,
   emit,
   pinCommit = true,
-  packagedRepoRoots = [],
+  packagedRepoRoots = [] as string[],
   _download = downloadInstallScript
 }) {
   // 1. Local shortcut: prefer a bundled install script so a packaged build
@@ -481,11 +481,12 @@ async function resolveInstallScript({
     // reuse when the network fails — but a script inside an installed
     // checkout is never executed from cache (fail-closed).
     const fallback = readFreshCachedScript(cached)
+    const message = err instanceof Error ? err.message : String(err)
 
     if (fallback) {
       emit({
         type: 'log',
-        line: `[bootstrap] download failed (${err.message}); using cached ${installScriptName()} from ${cached}`
+        line: `[bootstrap] download failed (${message}); using cached ${installScriptName()} from ${cached}`
       })
 
       return { path: cached, source: 'cached', commit: resolvedCommit, kind: installScriptKind() }
